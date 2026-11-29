@@ -121,75 +121,30 @@ public class MilliyProActivity extends BaseFragment {
         }
     }
 
-    /** Eng ko'p kerak bo'ladiganlar — sahifa boshida: 4 ta katta tugma va «Asosiy» karta. */
+    /** Eng ko'p kerak bo'ladiganlar — sahifa boshida, boshqa bo'limlar kabi oddiy qatorlar. */
     private void buildQuick() {
-        LinearLayout grid = new LinearLayout(getParentActivity());
-        grid.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout r1 = new LinearLayout(getParentActivity()), r2 = new LinearLayout(getParentActivity());
-        boolean ads = MilliyPro.hideAds(currentAccount);
-        String district = MilliyData.getDistrictName(currentAccount);
-        tile(r1, R.string.MilliyHideAds, LocaleController.getString(ads ? R.string.MilliyOn : R.string.MilliyOff), () -> {
-            MilliyPro.setHideAds(currentAccount, !MilliyPro.hideAds(currentAccount));
-            build();
+        header(R.string.MilliyQuickHeader);
+        tilesView = null;
+        String adsT = LocaleController.getString(R.string.MilliyHideAds);
+        MilliyRow ads = newRow(adsT).setTexts(adsT, null).setSwitch(MilliyPro.hideAds(currentAccount));
+        ads.setOnClickListener(v -> {
+            boolean nv = !MilliyPro.hideAds(currentAccount);
+            MilliyPro.setHideAds(currentAccount, nv);
+            ads.setChecked(nv);
         });
-        tile(r1, R.string.MilliyUiScript, MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
-        tile(r2, R.string.MilliyMyRegion, district != null ? MilliyTranslit.ui(district) : LocaleController.getString(R.string.MilliyChooseRegion),
+        addRow(ads, adsT);
+        action(LocaleController.getString(R.string.MilliyUiScript), MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
+        String district = MilliyData.getDistrictName(currentAccount);
+        action(LocaleController.getString(R.string.MilliyMyRegion), district != null ? MilliyTranslit.ui(district) : LocaleController.getString(R.string.MilliyChooseRegion),
                 () -> presentFragment(new MilliyRegionActivity(false)));
         if (!MilliyLogin.isBot(currentAccount)) { // bot akkauntda 2FA/seans so'rovlari ishlamaydi
-            tile(r2, R.string.MilliySecurity, LocaleController.getString(R.string.MilliySecOpen), () -> presentFragment(new MilliySecurityActivity()));
-        } else {
-            tile(r2, R.string.MilliyInfoBar, LocaleController.getString(MilliyInfo.enabled() ? R.string.MilliyOn : R.string.MilliyOff), () -> {
-                MilliyPro.set("info_bar", !MilliyInfo.enabled());
-                build();
-            });
+            action(LocaleController.getString(R.string.MilliySecurity), LocaleController.getString(R.string.MilliySecOpen), () -> presentFragment(new MilliySecurityActivity()));
         }
-        grid.addView(r1, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        grid.addView(r2, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
-        root.addView(grid, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 12, 6, 12, 4));
-        tilesView = grid;
-
-        header(R.string.MilliyQuickHeader);
         check(R.string.MilliyInfoBar, R.string.MilliyInfoBarInfo, "info_bar", true, null);
         info(R.string.MilliyQuickHint);
     }
 
     private View tilesView;
-
-    /** Katta tezkor tugma: rangli ikonka, nom va holat. */
-    private void tile(LinearLayout row, int title, String value, Runnable click) {
-        int[] ic = icons.get(LocaleController.getString(title));
-        LinearLayout t = new LinearLayout(getParentActivity());
-        t.setOrientation(LinearLayout.VERTICAL);
-        t.setPadding(org.telegram.messenger.AndroidUtilities.dp(14), org.telegram.messenger.AndroidUtilities.dp(12), org.telegram.messenger.AndroidUtilities.dp(12), org.telegram.messenger.AndroidUtilities.dp(12));
-        t.setBackground(Theme.createRoundRectDrawable(org.telegram.messenger.AndroidUtilities.dp(16), Theme.getColor(Theme.key_windowBackgroundWhite)));
-        android.widget.FrameLayout iconBox = new android.widget.FrameLayout(getParentActivity());
-        org.telegram.ui.SettingsActivity.SettingCell.Background bg = new org.telegram.ui.SettingsActivity.SettingCell.Background();
-        bg.setColor(ic != null ? ic[1] : 0xFF4FA3F7, ic != null ? ic[2] : 0xFF2F7FE0);
-        iconBox.setBackground(bg);
-        android.widget.ImageView iv = new android.widget.ImageView(getParentActivity());
-        if (ic != null) iv.setImageResource(ic[0]);
-        iv.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.SRC_IN));
-        iconBox.addView(iv, LayoutHelper.createFrame(22, 22, android.view.Gravity.CENTER));
-        t.addView(iconBox, LayoutHelper.createLinear(34, 34));
-        android.widget.TextView name = new android.widget.TextView(getParentActivity());
-        name.setText(LocaleController.getString(title));
-        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
-        name.setTypeface(org.telegram.messenger.AndroidUtilities.bold());
-        name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        name.setSingleLine();
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.addView(name, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
-        android.widget.TextView val = new android.widget.TextView(getParentActivity());
-        val.setText(value);
-        val.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
-        val.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
-        val.setSingleLine();
-        val.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.addView(val, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
-        t.setOnClickListener(v -> click.run());
-        t.setForeground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
-        row.addView(t, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, row.getChildCount() == 0 ? 0 : 10, 0, 0, 0));
-    }
 
     /** Qator ikonkalari: sarlavha matni → {ikonka, rang yuqori, rang pastki}. */
     private final java.util.HashMap<String, int[]> icons = new java.util.HashMap<>();
