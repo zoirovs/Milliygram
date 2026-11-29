@@ -190,6 +190,8 @@ public class MilliyService {
         if (district == null || uid == 0) {
             return;
         }
-        MilliyData.get("service/district?user_id=" + uid + "&district=" + MilliyData.enc(district), 0, b -> {}, null);
+        String mahalla = MilliyData.getMahalla(account);
+        MilliyData.get("service/district?user_id=" + uid + "&district=" + MilliyData.enc(district)
+                + (mahalla != null ? "&mahalla=" + MilliyData.enc(mahalla) : ""), 0, b -> {}, null);
     }
 }

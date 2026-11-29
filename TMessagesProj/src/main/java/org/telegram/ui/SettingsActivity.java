@@ -964,7 +964,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 org.telegram.milliy.MilliyInfo.showCurrency(this);
                 break;
             case 103:
-                presentFragment(new org.telegram.milliy.MilliyRegionActivity(false));
+                org.telegram.milliy.MilliyRegionSheet.show(this, false);
                 break;
             case 110:
                 org.telegram.milliy.MilliyTranslit.chooseLanguage(this);

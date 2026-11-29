@@ -136,7 +136,7 @@ public class MilliyProActivity extends BaseFragment {
         action(LocaleController.getString(R.string.MilliyUiScript), MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
         String district = MilliyData.getDistrictName(currentAccount);
         action(LocaleController.getString(R.string.MilliyMyRegion), district != null ? MilliyTranslit.ui(district) : LocaleController.getString(R.string.MilliyChooseRegion),
-                () -> presentFragment(new MilliyRegionActivity(false)));
+                () -> MilliyRegionSheet.show(this, false));
         if (!MilliyLogin.isBot(currentAccount)) { // bot akkauntda 2FA/seans so'rovlari ishlamaydi
             action(LocaleController.getString(R.string.MilliySecurity), LocaleController.getString(R.string.MilliySecOpen), () -> presentFragment(new MilliySecurityActivity()));
         }

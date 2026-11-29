@@ -59,7 +59,7 @@ public class MilliyInfoBar extends LinearLayout {
         weatherBox.addView(placeView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
         weatherBox.setOnClickListener(v -> {
             if (MilliyData.getDistrict(account) == null) {
-                fragment.presentFragment(new MilliyRegionActivity(false));
+                MilliyRegionSheet.show(fragment, false);
             } else {
                 MilliyInfo.showWeather(fragment);
             }

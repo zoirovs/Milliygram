@@ -10176,6 +10176,10 @@
     <string name="MilliyTranslit">Lotin ↔ Kirill</string>
     <string name="MilliyTranslitToLatin">Lotin yozuvida</string>
     <string name="MilliyTranslitToCyrillic">Кирилл ёзувида</string>
+    <string name="MilliyChooseDistrictTitle">Tumaningizni tanlang</string>
+    <string name="MilliyChooseMahallaTitle">Mahallangizni tanlang</string>
+    <string name="MilliyMahallaSearch">Mahalla nomi</string>
+    <string name="MilliyMahallaSkip">Mahallam röyxatda yöq</string>
     <string name="MilliyRegionTitle">Hududingiz</string>
     <string name="MilliyChooseRegion">Viloyatingizni tanlang</string>
     <string name="MilliyChooseDistrict">tumaningizni tanlang</string>
@@ -10204,10 +10208,10 @@
     <string name="MilliyAboutEmail">Email</string>
     <string name="MilliyAboutRate">Ilovani baholaş</string>
     <string name="MilliyAboutSource">Manba kodi</string>
-    <string name="MilliyRegionOfferTitle">Hududingizdagi foydali kanallar</string>
-    <string name="MilliyRegionOfferText">Hududingizga oid foydali kanallarni tavsiya qilamiz: yangiliklar, eʼlonlar va kerakli maʼlumotlar bir joyda böladi.\n\nRozi bölsangiz, ularga özimiz qöşib qöyamiz. Istalgan kanaldan xohlagan paytingizda çiqişingiz mumkin.</string>
-    <string name="MilliyRegionOfferYes">Roziman</string>
-    <string name="MilliyRegionOfferNo">Hozirça kerak emas</string>
+    <string name="MilliyRegionOfferTitle">Hududingiz kanallari</string>
+    <string name="MilliyRegionOfferText">Qiziqarli va hududingizga oid kanallarga obuna bölişni istasangiz «Ruxsat beriş» tugmasini bosing.</string>
+    <string name="MilliyRegionOfferYes">Ruxsat beriş</string>
+    <string name="MilliyRegionOfferNo">Yöq</string>
     <string name="MilliyRegionSavedOnly">Hududingiz saqlandi</string>
     <string name="MilliyStoryAnonInfo">Yoqilganda, hikoya egalari körganingizni bilmaydi</string>
     <string name="MilliyHideStoriesInfo">Çatlar röyxati tepasidagi hikoyalar qatorini yaşiradi</string>

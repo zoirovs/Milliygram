@@ -187,15 +187,15 @@ public class MilliyData {
 
     // ---------- Umumiy tanlov (birinchi akkauntda bir marta) ----------
 
-    private static final String G_DISTRICT = "milliy_g_district", G_DISTRICT_NAME = "milliy_g_district_name", G_JOIN = "milliy_g_join";
+    private static final String G_DISTRICT = "milliy_g_district", G_DISTRICT_NAME = "milliy_g_district_name", G_JOIN = "milliy_g_join", G_MAHALLA = "milliy_g_mahalla";
 
     private static SharedPreferences globalPrefs() {
         return MessagesController.getGlobalMainSettings();
     }
 
     /** Birinchi akkauntda tanlangan hudud va rozilik — keyingi akkauntlar shu bilan jim davom etadi. */
-    public static void saveGlobalChoice(String code, String name, boolean join) {
-        globalPrefs().edit().putString(G_DISTRICT, code).putString(G_DISTRICT_NAME, name).putBoolean(G_JOIN, join).apply();
+    public static void saveGlobalChoice(String code, String name, String mahalla, boolean join) {
+        globalPrefs().edit().putString(G_DISTRICT, code).putString(G_DISTRICT_NAME, name).putString(G_MAHALLA, mahalla).putBoolean(G_JOIN, join).apply();
     }
 
     public static boolean hasGlobalChoice() {
@@ -212,7 +212,7 @@ public class MilliyData {
             // eski o'rnatishlar: umumiy tanlov yo'q — hududi bor birinchi akkauntdan olinadi
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                 if (a != account && UserConfig.getInstance(a).isClientActivated() && getDistrict(a) != null) {
-                    saveGlobalChoice(getDistrict(a), getDistrictName(a), !isJoinDeclined(a));
+                    saveGlobalChoice(getDistrict(a), getDistrictName(a), getMahalla(a), !isJoinDeclined(a));
                     break;
                 }
             }
@@ -222,6 +222,7 @@ public class MilliyData {
             return false;
         }
         final boolean join = g.getBoolean(G_JOIN, true);
+        setMahalla(account, g.getString(G_MAHALLA, null));
         setDistrict(account, code, g.getString(G_DISTRICT_NAME, code));
         setJoinDeclined(account, !join);
         if (join) {
@@ -238,6 +239,40 @@ public class MilliyData {
 
     public static String getDistrictName(int account) {
         return MessagesController.getMainSettings(account).getString(KEY_DISTRICT_NAME, null);
+    }
+
+    private static final String KEY_MAHALLA = "milliy_mahalla";
+
+    /** Tanlangan mahalla (MFY) nomi, eski lotinda; tanlanmagan bo'lsa null. */
+    public static String getMahalla(int account) {
+        return MessagesController.getMainSettings(account).getString(KEY_MAHALLA, null);
+    }
+
+    /** setDistrict'dan OLDIN chaqiriladi: districtChanged mahallani ham serverga yuboradi. */
+    public static void setMahalla(int account, String name) {
+        MessagesController.getMainSettings(account).edit().putString(KEY_MAHALLA, name).apply();
+    }
+
+    private static JSONObject mahallas;
+
+    /** Tuman kodi bo'yicha mahallalar (ilova ichidagi milliy_mahallas.json, 1amaster MFY bazasidan). */
+    public static JSONArray mahallas(String districtCode) {
+        if (mahallas == null) {
+            try (InputStream in = ApplicationLoader.applicationContext.getAssets().open("milliy_mahallas.json")) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+                mahallas = new JSONObject(out.toString("UTF-8"));
+            } catch (Exception e) {
+                FileLog.e(e);
+                mahallas = new JSONObject();
+            }
+        }
+        JSONArray a = districtCode != null ? mahallas.optJSONArray(districtCode) : null;
+        return a != null ? a : new JSONArray();
     }
 
     public static void setDistrict(int account, String code, String name) {

@@ -60,7 +60,7 @@ public class MilliyInfo {
     public static void showWeather(BaseFragment fragment) {
         String wp = weatherPath(fragment.getCurrentAccount());
         if (wp == null) {
-            fragment.presentFragment(new MilliyRegionActivity(false));
+            MilliyRegionSheet.show(fragment, false);
             return;
         }
         MilliyData.getFast(wp, WEATHER_TTL, body -> {

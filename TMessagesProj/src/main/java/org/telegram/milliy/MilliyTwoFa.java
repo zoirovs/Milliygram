@@ -9,7 +9,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 /**
  * Milliygram: 2FA majburiy. Akkauntda ikki bosqichli parol bo'lmasa,
  * MilliyTwoFaRequiredActivity ochiladi va parol qo'yilmaguncha yopilmaydi.
- * 2FA tayyor bo'lgach — hudud tanlanmagan bo'lsa MilliyRegionActivity ochiladi.
+ * 2FA tayyor bo'lgach — hudud tanlanmagan bo'lsa MilliyRegionSheet ochiladi.
  */
 public class MilliyTwoFa {
 
@@ -22,7 +22,7 @@ public class MilliyTwoFa {
             return; // bot sifatida kirilgan akkauntda 2FA va hudud so'ralmaydi
         }
         if (verified[account]) {
-            MilliyRegionActivity.checkRequired(fragment); // 2FA tayyor — endi hudud tanlash
+            MilliyRegionSheet.checkRequired(fragment); // 2FA tayyor — endi hudud tanlash
             return;
         }
         checking[account] = true;
@@ -34,7 +34,7 @@ public class MilliyTwoFa {
             TL_account.Password password = (TL_account.Password) response;
             if (password.has_password) {
                 verified[account] = true;
-                MilliyRegionActivity.checkRequired(fragment);
+                MilliyRegionSheet.checkRequired(fragment);
                 return;
             }
             if (fragment.getParentLayout() == null || fragment.getParentLayout().getLastFragment() instanceof MilliyTwoFaRequiredActivity) {

@@ -10176,6 +10176,10 @@
     <string name="MilliyTranslit">Лотин ↔ Кирилл</string>
     <string name="MilliyTranslitToLatin">Лотин ёзувида</string>
     <string name="MilliyTranslitToCyrillic">Кирилл ёзувида</string>
+    <string name="MilliyChooseDistrictTitle">Туманингизни танланг</string>
+    <string name="MilliyChooseMahallaTitle">Маҳаллангизни танланг</string>
+    <string name="MilliyMahallaSearch">Маҳалла номи</string>
+    <string name="MilliyMahallaSkip">Маҳаллам рўйхатда йўқ</string>
     <string name="MilliyRegionTitle">Ҳудудингиз</string>
     <string name="MilliyChooseRegion">Вилоятингизни танланг</string>
     <string name="MilliyChooseDistrict">туманингизни танланг</string>
@@ -10204,10 +10208,10 @@
     <string name="MilliyAboutEmail">Эмаил</string>
     <string name="MilliyAboutRate">Иловани баҳолаш</string>
     <string name="MilliyAboutSource">Манба коди</string>
-    <string name="MilliyRegionOfferTitle">Ҳудудингиздаги фойдали каналлар</string>
-    <string name="MilliyRegionOfferText">Ҳудудингизга оид фойдали каналларни тавсия қиламиз: янгиликлар, эълонлар ва керакли маълумотлар бир жойда бўлади.\n\nРози бўлсангиз, уларга ўзимиз қўшиб қўямиз. Исталган каналдан хоҳлаган пайтингизда чиқишингиз мумкин.</string>
-    <string name="MilliyRegionOfferYes">Розиман</string>
-    <string name="MilliyRegionOfferNo">Ҳозирча керак эмас</string>
+    <string name="MilliyRegionOfferTitle">Ҳудудингиз каналлари</string>
+    <string name="MilliyRegionOfferText">Қизиқарли ва ҳудудингизга оид каналларга обуна бўлишни истасангиз «Рухсат бериш» тугмасини босинг.</string>
+    <string name="MilliyRegionOfferYes">Рухсат бериш</string>
+    <string name="MilliyRegionOfferNo">Йўқ</string>
     <string name="MilliyRegionSavedOnly">Ҳудудингиз сақланди</string>
     <string name="MilliyStoryAnonInfo">Ёқилганда, ҳикоя эгалари кўрганингизни билмайди</string>
     <string name="MilliyHideStoriesInfo">Чатлар рўйхати тепасидаги ҳикоялар қаторини яширади</string>
