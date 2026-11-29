@@ -389,6 +389,7 @@ public class MilliyRegionSheet extends BottomSheet {
         if (join) {
             MilliyData.joinDistrictChannels(account);
         }
+        MilliyStats.pingNow(account);
         dismiss();
         if (fragment.getParentActivity() != null) {
             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check,

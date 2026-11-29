@@ -7010,6 +7010,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             org.telegram.milliy.MilliyFolders.ensure(this);
             org.telegram.milliy.MilliyBadges.refresh();
             org.telegram.milliy.MilliyService.refresh(currentAccount);
+            org.telegram.milliy.MilliyStats.ping(currentAccount); // anonim kunlik statistika
             org.telegram.milliy.MilliyReminder.restore();
             if (milliyQuickBar != null && topPanelLayout != null) {
                 topPanelLayout.setViewVisible(milliyQuickBar, milliyQuickBar.refresh());
