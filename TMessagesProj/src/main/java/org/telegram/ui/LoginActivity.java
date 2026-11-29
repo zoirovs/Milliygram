@@ -3172,7 +3172,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
 
             TLRPC.TL_codeSettings settings = new TLRPC.TL_codeSettings();
-            settings.allow_flashcall = simcardAvailable && allowCall && allowCancelCall && allowReadCallLog;
+            // Milliygram: READ_CALL_LOG yo'q — flash-qo'ng'iroqni ilova ushlay olmaydi, server uni tanlasa kirish qotib qolardi.
+            // allow_missed_call qoladi (oxirgi raqamlarni foydalanuvchi o'zi kiritadi).
+            settings.allow_flashcall = false;
             settings.allow_missed_call = simcardAvailable && allowCall;
             settings.allow_app_hash = settings.allow_firebase = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
             if (forceDisableSafetyNet || TextUtils.isEmpty(BuildVars.SAFETYNET_KEY)) {

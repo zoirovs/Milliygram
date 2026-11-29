@@ -7145,7 +7145,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 }
                 videoConvertQueue.remove(message);
                 foregroundConvertingMessages.remove(message);
-                checkForegroundConvertMessage(cancelled || error);
+                // Milliygram: PhotoViewer sifat namunasi (foregroundConversion) hech qachon yuklanmaydi,
+                // shuning uchun fileUploaded kelmaydi va "Video o'girilmoqda" bildirishnomasi qotib qolardi.
+                checkForegroundConvertMessage(cancelled || error || (message.foregroundConversion && VideoEncodingService.isRunning()));
                 startVideoConvertFromQueue();
             }
             if (error) {
