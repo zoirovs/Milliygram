@@ -1075,6 +1075,7 @@ public class FilterCreateActivity extends BaseFragment {
     }
 
     private void save(boolean progress, Runnable after) {
+        org.telegram.milliy.MilliyFolders.unhide(getCurrentAccount(), filter.id); // foydalanuvchi o'zi tahrirlagan jild ko'rinadi
         final CharSequence[] parsedTitle = new CharSequence[] { newFilterName };
         final ArrayList<TLRPC.MessageEntity> entities = getMediaDataController().getEntities(parsedTitle, false);
         saveFilterToServer(filter, newFilterFlags, parsedTitle[0].toString(), entities, !newFilterAnimations, newFilterColor, newAlwaysShow, newNeverShow, newPinned, creatingNew, false, hasUserChanged, true, progress, this, () -> {
@@ -1130,7 +1131,9 @@ public class FilterCreateActivity extends BaseFragment {
         if (fragment == null || fragment.getParentActivity() == null) {
             return;
         }
-        org.telegram.milliy.MilliyFolders.unhide(fragment.getCurrentAccount(), filter.id); // tahrirlangan papka Milliygram'da ham ko'rinadi
+        if (creatingNew) {
+            org.telegram.milliy.MilliyFolders.unhide(fragment.getCurrentAccount(), filter.id); // shu ilovada yaratilgan jild ko'rinadi
+        }
         AlertDialog progressDialog;
         if (progress) {
             progressDialog = new AlertDialog(fragment.getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);

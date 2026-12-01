@@ -695,6 +695,10 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         hiddenItem.count = org.telegram.milliy.MilliyFolders.hiddenFolders(currentAccount).size();
         items.add(hiddenItem);
         items.add(ItemInner.asShadow(LocaleController.getString(R.string.MilliyFoldersSectionInfo)));
+        ItemInner strictItem = ItemInner.asMilliy(-2);
+        strictItem.count = org.telegram.milliy.MilliyFolders.isStrict(currentAccount) ? 1 : 0;
+        items.add(strictItem);
+        items.add(ItemInner.asShadow(LocaleController.getString(R.string.MilliyFoldersStrictInfo)));
 
         folderTagsPosition = items.size();
         showTagsRow = items.size();
@@ -843,6 +847,11 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                     boolean on = !org.telegram.milliy.MilliyAdminFolders.enabled(item.milliy);
                     org.telegram.milliy.MilliyAdminFolders.setEnabled(currentAccount, item.milliy, on);
                     ((org.telegram.ui.Cells.TextCell) view).setChecked(on);
+                } else if (item.milliy == -2) {
+                    boolean on = !org.telegram.milliy.MilliyFolders.isStrict(currentAccount);
+                    org.telegram.milliy.MilliyFolders.setStrict(currentAccount, on);
+                    ((org.telegram.ui.Cells.TextCell) view).setChecked(on);
+                    updateRows(true);
                 } else {
                     org.telegram.milliy.MilliyFolders.showHiddenFolders(this, () -> updateRows(true));
                 }
@@ -1255,6 +1264,9 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                     if (item.milliy >= 0) {
                         cell.setTextAndCheckAndIcon(LocaleController.getString(org.telegram.milliy.MilliyAdminFolders.NAMES[item.milliy]),
                                 org.telegram.milliy.MilliyAdminFolders.enabled(item.milliy), org.telegram.milliy.MilliyAdminFolders.ICONS[item.milliy], divider);
+                    } else if (item.milliy == -2) {
+                        cell.setTextAndCheckAndIcon(LocaleController.getString(R.string.MilliyFoldersStrict),
+                                org.telegram.milliy.MilliyFolders.isStrict(currentAccount), R.drawable.msg_folders, false);
                     } else {
                         cell.setTextAndValueAndIcon(LocaleController.getString(R.string.MilliyHiddenFolders),
                                 String.valueOf(item.count), R.drawable.msg_archive, divider);

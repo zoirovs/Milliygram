@@ -10429,6 +10429,8 @@
     <string name="MilliyFavoritesAdded">Tanlanganlarga qöşildi</string>
     <string name="MilliyFavoritesRemoved">Tanlanganlardan olib taşlandi</string>
     <string name="MilliyFoldersSection">Milliygram jildlari</string>
+    <string name="MilliyFoldersStrict">Qatʼiy rejim: faqat standart jildlar</string>
+    <string name="MilliyFoldersStrictInfo">Yoqiq bölsa, tablarda faqat Barça, Şaxsiy, Guruhlar, Kanallar va Botlar turadi. Akkauntdagi boşqa jildlar körinmaydi — özingiz şu yerda yaratgan yoki «Yaşirin jildlar»dan oçgan jildlargina qöşiladi. Öçirsangiz, akkauntdagi barça jildlar körinadi.</string>
     <string name="MilliyFoldersSectionInfo">Tanlanganlar — çatni bosib turing → ⋮ → «Tanlanganlarga qöşiş». Admin guruhlar va kanallar — siz yaratgan yoki admin bölgan çatlar, avtomatik. Bu jildlar faqat şu telefonda. Tablarda jildlar ikonka bilan körinadi: ikonkani özgartiriş yoki jildni yaşiriş uçun jild yonidagi ⋮ tugmasini bosing.</string>
     <string name="MilliyFolderShow">Jildni körsatiş</string>
     <string name="MilliyFoldersSettingsInfo">Jildlar, ikonkalar, Tanlanganlar, admin jildlari</string>

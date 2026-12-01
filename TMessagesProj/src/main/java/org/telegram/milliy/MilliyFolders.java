@@ -38,8 +38,6 @@ import java.util.Set;
 public class MilliyFolders {
 
     private static final String KEY_DONE = "milliy_folders_done";
-    private static final String KEY_HIDDEN = "milliy_folders_hidden";
-    private static final String KEY_HIDDEN_DONE = "milliy_folders_hidden_done2"; // v2: serverdagi jildlar yuklangandan keyin
 
     private static final int[] FLAGS = {
             MessagesController.DIALOG_FILTER_FLAG_CONTACTS | MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS,
@@ -114,21 +112,85 @@ public class MilliyFolders {
         fragment.showDialog(b.create());
     }
 
-    /** Jildni faqat shu ilovada yashirish (serverda qoladi). */
-    public static void hide(int account, int filterId) {
-        Set<String> set = new HashSet<>(hidden(account));
-        set.add(String.valueOf(filterId));
-        MessagesController.getMainSettings(account).edit().putStringSet(KEY_HIDDEN, set).apply();
+    // Qat'iy rejim (standart yoqiq): tablarda faqat «Barcha» + har turdan BITTA Milliygram jildi (Shaxsiy/Guruhlar/
+    // Kanallar/Botlar) + Milliygram virtual jildlari. Serverdagi boshqa jildlar (boshqa klientlar, eski o'rnatishlar,
+    // takrorlanganlar) ko'rinmaydi. Foydalanuvchi o'zi shu ilovada yaratgan/tahrirlagan yoki «Yashirin jildlar»dan
+    // ochgan jildi ruxsat ro'yxatiga tushadi. Qat'iy rejim o'chirilsa — hamma jild ko'rinadi (qo'lda yashirilganlardan tashqari).
+    private static final String KEY_STRICT = "milliy_folders_strict";
+    private static final String KEY_ALLOWED = "milliy_folders_allowed";
+    private static final String KEY_USER_HIDDEN = "milliy_folders_user_hidden";
+
+    public static boolean isStrict(int account) {
+        return MessagesController.getMainSettings(account).getBoolean(KEY_STRICT, true);
+    }
+
+    public static void setStrict(int account, boolean on) {
+        MessagesController.getMainSettings(account).edit().putBoolean(KEY_STRICT, on).apply();
+        notifyChanged(account);
+    }
+
+    private static Set<String> set(int account, String key) {
+        return MessagesController.getMainSettings(account).getStringSet(key, new HashSet<>());
+    }
+
+    private static void edit(int account, String key, int id, boolean add) {
+        Set<String> s = new HashSet<>(set(account, key));
+        boolean changed = add ? s.add(String.valueOf(id)) : s.remove(String.valueOf(id));
+        if (changed) {
+            MessagesController.getMainSettings(account).edit().putStringSet(key, s).apply();
+        }
+    }
+
+    private static void notifyChanged(int account) {
         org.telegram.messenger.NotificationCenter.getInstance(account).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
     }
 
+    /** Jild tablarda ko'rinadimi. */
+    public static boolean isVisible(int account, MessagesController.DialogFilter f) {
+        return isVisible(account, f, MessagesController.getInstance(account).getDialogFilters());
+    }
+
+    private static boolean isVisible(int account, MessagesController.DialogFilter f, ArrayList<MessagesController.DialogFilter> filters) {
+        if (f == null || f.isDefault() || MilliyAdminFolders.isVirtual(f)) {
+            return true;
+        }
+        final String id = String.valueOf(f.id);
+        if (set(account, KEY_USER_HIDDEN).contains(id)) {
+            return false;
+        }
+        if (!isStrict(account) || set(account, KEY_ALLOWED).contains(id)) {
+            return true;
+        }
+        final int t = milliyType(f);
+        if (t < 0) {
+            return false;
+        }
+        for (MessagesController.DialogFilter o : filters) { // shu turdagi birinchi jild — asosiy, qolganlari takror
+            if (o != f && milliyType(o) == t && !set(account, KEY_USER_HIDDEN).contains(String.valueOf(o.id))) {
+                return false;
+            }
+            if (o == f) {
+                return true;
+            }
+        }
+        return true;
+    }
+
+    /** Jildni faqat shu ilovada yashirish (serverda qoladi). */
+    public static void hide(int account, int filterId) {
+        edit(account, KEY_ALLOWED, filterId, false);
+        edit(account, KEY_USER_HIDDEN, filterId, true);
+        notifyChanged(account);
+    }
+
     public static boolean isHidden(int account, int filterId) {
-        return hidden(account).contains(String.valueOf(filterId));
+        MessagesController.DialogFilter f = MessagesController.getInstance(account).dialogFiltersById.get(filterId);
+        return f != null && !isVisible(account, f);
     }
 
     public static void unhideAndNotify(int account, int filterId) {
         unhide(account, filterId);
-        org.telegram.messenger.NotificationCenter.getInstance(account).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+        notifyChanged(account);
     }
 
     /** Milliy papka turi (0..3) yoki -1. */
@@ -145,25 +207,17 @@ public class MilliyFolders {
         return -1;
     }
 
-    private static Set<String> hidden(int account) {
-        return MessagesController.getMainSettings(account).getStringSet(KEY_HIDDEN, new HashSet<>());
-    }
-
-    /** Foydalanuvchi papkani tahrirlab saqlasa — u yana ko'rinadi. */
+    /** Foydalanuvchi papkani shu ilovada yaratsa/tahrirlab saqlasa yoki «Yashirin jildlar»dan ochsa — u ko'rinadi. */
     public static void unhide(int account, int filterId) {
-        Set<String> set = new HashSet<>(hidden(account));
-        if (set.remove(String.valueOf(filterId))) {
-            MessagesController.getMainSettings(account).edit().putStringSet(KEY_HIDDEN, set).apply();
-        }
+        edit(account, KEY_USER_HIDDEN, filterId, false);
+        edit(account, KEY_ALLOWED, filterId, true);
     }
 
-    /** Tablar tartibi (getDialogFilters() indekslari): foydalanuvchi belgilagan tartibda, yashirinlari tashlanadi. */
+    /** Tablar tartibi (getDialogFilters() indekslari): foydalanuvchi belgilagan tartibda, ko'rinmaydiganlari tashlanadi. */
     public static ArrayList<Integer> tabOrder(int account, ArrayList<MessagesController.DialogFilter> filters) {
-        final Set<String> hide = hidden(account);
         ArrayList<Integer> order = new ArrayList<>();
         for (int a = 0; a < filters.size(); a++) {
-            MessagesController.DialogFilter f = filters.get(a);
-            if (f.isDefault() || !hide.contains(String.valueOf(f.id))) {
+            if (isVisible(account, filters.get(a), filters)) {
                 order.add(a);
             }
         }
@@ -191,7 +245,7 @@ public class MilliyFolders {
     public static ArrayList<MessagesController.DialogFilter> hiddenFolders(int account) {
         ArrayList<MessagesController.DialogFilter> out = new ArrayList<>();
         for (MessagesController.DialogFilter f : MessagesController.getInstance(account).getDialogFilters()) {
-            if (!f.isDefault() && isHidden(account, f.id)) {
+            if (!f.isDefault() && !isVisible(account, f)) {
                 out.add(f);
             }
         }
@@ -275,16 +329,6 @@ public class MilliyFolders {
         // shuning uchun server javobini (filtersLoaded) kutamiz, aks holda eski jildlar yashirilmay qoladi.
         if (!mc.dialogFiltersLoaded || !org.telegram.messenger.UserConfig.getInstance(account).filtersLoaded || running.contains(account) || MilliyLogin.isBot(account)) {
             return;
-        }
-        if (!prefs.getBoolean(KEY_HIDDEN_DONE, false)) {
-            HashSet<String> hide = new HashSet<>(hidden(account));
-            for (MessagesController.DialogFilter f : mc.getDialogFilters()) {
-                if (!f.isDefault() && !MilliyAdminFolders.isVirtual(f) && milliyType(f) < 0) {
-                    hide.add(String.valueOf(f.id));
-                }
-            }
-            prefs.edit().putStringSet(KEY_HIDDEN, hide).putBoolean(KEY_HIDDEN_DONE, true).apply();
-            org.telegram.messenger.NotificationCenter.getInstance(account).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
         }
         if (prefs.getBoolean(KEY_DONE, false)) {
             return;
