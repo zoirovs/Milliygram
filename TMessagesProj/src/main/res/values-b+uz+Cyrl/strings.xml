@@ -10429,6 +10429,11 @@
     <string name="MilliyFavoritesAdded">Танланганларга қўшилди</string>
     <string name="MilliyFavoritesRemoved">Танланганлардан олиб ташланди</string>
     <string name="MilliyFoldersSection">Миллийграм жилдлари</string>
+    <string name="MilliyCatGeneral">Умумий</string>
+    <string name="MilliyCatPrivacy">Махфийлик ва қулф</string>
+    <string name="MilliyCatVoice">Таржима, овоз ва AI</string>
+    <string name="MilliyCatProfile">Ҳолат ва контактлар</string>
+    <string name="MilliyCatHint">Бўлимни босинг — ичида шу мавзудаги созламалар. Керакли созламани тепадаги қидирувдан ҳам топиш мумкин.</string>
     <string name="MilliyFoldersStrict">Қатъий режим: фақат стандарт жилдлар</string>
     <string name="MilliyFoldersStrictInfo">Ёқиқ бўлса, табларда фақат Барча, Шахсий, Гуруҳлар, Каналлар ва Ботлар туради. Аккаунтдаги бошқа жилдлар кўринмайди — ўзингиз шу ерда яратган ёки «Яширин жилдлар»дан очган жилдларгина қўшилади. Ўчирсангиз, аккаунтдаги барча жилдлар кўринади.</string>
     <string name="MilliyFoldersSectionInfo">Танланганлар — чатни босиб туринг → ⋮ → «Танланганларга қўшиш». Админ гуруҳлар ва каналлар — сиз яратган ёки админ бўлган чатлар, автоматик. Бу жилдлар фақат шу телефонда. Табларда жилдлар иконка билан кўринади: иконкани ўзгартириш ёки жилдни яшириш учун жилд ёнидаги ⋮ тугмасини босинг.</string>

@@ -11572,6 +11572,11 @@
     <string name="MilliyFavoritesAdded">Tanlanganlarga qo\'shildi</string>
     <string name="MilliyFavoritesRemoved">Tanlanganlardan olib tashlandi</string>
     <string name="MilliyFoldersSection">Milliygram jildlari</string>
+    <string name="MilliyCatGeneral">Umumiy</string>
+    <string name="MilliyCatPrivacy">Maxfiylik va qulf</string>
+    <string name="MilliyCatVoice">Tarjima, ovoz va AI</string>
+    <string name="MilliyCatProfile">Holat va kontaktlar</string>
+    <string name="MilliyCatHint">Bo\'limni bosing — ichida shu mavzudagi sozlamalar. Kerakli sozlamani tepadagi qidiruvdan ham topish mumkin.</string>
     <string name="MilliyFoldersStrict">Qat\'iy rejim: faqat standart jildlar</string>
     <string name="MilliyFoldersStrictInfo">Yoqiq bo\'lsa, tablarda faqat Barcha, Shaxsiy, Guruhlar, Kanallar va Botlar turadi. Akkauntdagi boshqa jildlar ko\'rinmaydi — o\'zingiz shu yerda yaratgan yoki «Yashirin jildlar»dan ochgan jildlargina qo\'shiladi. O\'chirsangiz, akkauntdagi barcha jildlar ko\'rinadi.</string>
     <string name="MilliyFoldersSectionInfo">Tanlanganlar — chatni bosib turing → ⋮ → «Tanlanganlarga qo\'shish». Admin guruhlar va kanallar — siz yaratgan yoki admin bo\'lgan chatlar, avtomatik. Bu jildlar faqat shu telefonda. Tablarda jildlar ikonka bilan ko\'rinadi: ikonkani o\'zgartirish yoki jildni yashirish uchun jild yonidagi ⋮ tugmasini bosing.</string>

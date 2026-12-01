@@ -23,6 +23,8 @@ public class MilliyProActivity extends BaseFragment {
 
     private LinearLayout root;
     private final boolean insideTabs;
+    /** -1 — bo'limlar ro'yxati (Plus uslubi), aks holda CATS indeksidagi bo'lim sahifasi. */
+    private final int category;
 
     public MilliyProActivity() {
         this(false);
@@ -30,7 +32,63 @@ public class MilliyProActivity extends BaseFragment {
 
     /** insideTabs: pastki paneldagi «Milliygram» tabi — orqaga tugmasi yo'q, pastda panel uchun joy. */
     public MilliyProActivity(boolean insideTabs) {
+        this(insideTabs, -1);
+    }
+
+    public MilliyProActivity(boolean insideTabs, int category) {
         this.insideTabs = insideTabs;
+        this.category = category;
+    }
+
+    /** Bo'limlar: sarlavha, ikonka, rang (yuqori, past). Tartib — eng ko'p ishlatiladiganlari tepada. */
+    private static final int[][] CATS = {
+            {R.string.MilliyCatGeneral, R.drawable.msg_settings, 0xFF4FA3F7, 0xFF2F7FE0},
+            {R.string.MilliyChatsHeader, R.drawable.msg_discussion, 0xFF5BD06A, 0xFF34A853},
+            {R.string.MilliyView, R.drawable.msg_palette, 0xFFA97BF5, 0xFF7E57C2},
+            {R.string.MilliyStories, R.drawable.msg_stories_saved, 0xFFF77BB5, 0xFFE0497F},
+            {R.string.MilliyMessages, R.drawable.msg_message, 0xFFFFAA44, 0xFFF07F1A},
+            {R.string.MilliyAutoReply, R.drawable.menu_quickreply, 0xFF3FD3C4, 0xFF16A99A},
+            {R.string.MilliyGhost, R.drawable.msg_stories_stealth2, 0xFF7C8CF8, 0xFF5466E0},
+            {R.string.MilliyCatPrivacy, R.drawable.msg_secret, 0xFF5BD06A, 0xFF34A853},
+            {R.string.MilliyMedia, R.drawable.msg_download_settings, 0xFF4DD0F2, 0xFF1DA7D3},
+            {R.string.MilliyCatVoice, R.drawable.msg_translate, 0xFFFF6B6B, 0xFFE5484D},
+            {R.string.MilliyForAdmins, R.drawable.msg_admins, 0xFF4FA3F7, 0xFF2F7FE0},
+            {R.string.MilliyCatProfile, R.drawable.msg_contacts, 0xFFFFAA44, 0xFFF07F1A},
+            {R.string.MilliyBackup, R.drawable.msg_saved, 0xFF9AA6B2, 0xFF6F7C88},
+    };
+
+    private void buildCategory(int c) {
+        switch (c) {
+            case 0: buildQuick(); buildOther(); break;
+            case 1: buildChats(); break;
+            case 2: buildView(); break;
+            case 3: buildStories(); break;
+            case 4: buildMessages(); buildConfirm(); break;
+            case 5: buildAutoreply(); break;
+            case 6: buildGhost(); break;
+            case 7: buildLock(); buildStrangers(); break;
+            case 8: buildMedia(); break;
+            case 9: buildTranslate(); buildVoice(); buildAi(); break;
+            case 10: buildAdmins(); break;
+            case 11: buildStatus(); buildContacts(); break;
+            case 12: buildBackup(); break;
+        }
+    }
+
+    /** Plus uslubidagi bosh sahifa: bo'limlar ikonkali kartada, bosilsa — alohida sahifa. */
+    private void buildIndex() {
+        header(0);
+        for (int c = 0; c < CATS.length; c++) {
+            if (c == CATS.length - 1) {
+                info(R.string.MilliyCatHint);
+                header(0);
+            }
+            final int cat = c;
+            String t = LocaleController.getString(CATS[c][0]);
+            MilliyRow r = new MilliyRow(getParentActivity(), CATS[c][1], CATS[c][2], CATS[c][3]).setTexts(t, null).setValue(null, true);
+            r.setOnClickListener(v -> presentFragment(new MilliyProActivity(false, cat)));
+            addRow(r, t);
+        }
     }
 
     @Override
@@ -38,7 +96,7 @@ public class MilliyProActivity extends BaseFragment {
         if (!insideTabs) {
             actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         }
-        actionBar.setTitle(LocaleController.getString(insideTabs ? R.string.MilliyTab : R.string.MilliyPro));
+        actionBar.setTitle(category >= 0 ? LocaleController.getString(CATS[category][0]) : LocaleController.getString(insideTabs ? R.string.MilliyTab : R.string.MilliyPro));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -66,7 +124,14 @@ public class MilliyProActivity extends BaseFragment {
         search.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
             @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
-            @Override public void afterTextChanged(android.text.Editable e) { filter(e.toString()); }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                boolean full = e.toString().trim().length() > 0;
+                if (category < 0 && full != searchMode) { // bosh sahifada qidiruv — barcha bo'limlar bo'yicha
+                    build();
+                } else {
+                    filter(e.toString());
+                }
+            }
         });
         outer.addView(search, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, 12, 10, 12, 6));
 
@@ -94,25 +159,16 @@ public class MilliyProActivity extends BaseFragment {
         sections.clear();
         tilesView = null;
         loadIcons();
-        buildQuick();
-        buildStories();
-        buildMessages();
-        buildAutoreply();
-        buildGhost();
-        buildLock();
-        buildStrangers();
-        buildConfirm();
-        buildMedia();
-        buildView();
-        buildAdmins();
-        buildChats();
-        buildTranslate();
-        buildVoice();
-        buildAi();
-        buildStatus();
-        buildContacts();
-        buildBackup();
-        buildOther();
+        searchMode = category < 0 && search != null && search.getText().toString().trim().length() > 0;
+        if (category >= 0) {
+            buildCategory(category);
+        } else if (searchMode) {
+            for (int c = 0; c < CATS.length; c++) {
+                buildCategory(c);
+            }
+        } else {
+            buildIndex();
+        }
         if (insideTabs) { // oxirgi qator pastki panel ostida qolmasin
             root.addView(new View(getParentActivity()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, org.telegram.ui.DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
         }
@@ -213,6 +269,7 @@ public class MilliyProActivity extends BaseFragment {
     // ---------- Qidiruv ----------
 
     private org.telegram.ui.Components.EditTextBoldCursor search;
+    private boolean searchMode;
 
     private static class Section {
         View header, card, info;
