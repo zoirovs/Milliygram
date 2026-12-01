@@ -36,9 +36,15 @@ public class MilliyPro {
         prefs().edit().putBoolean(key, value).apply();
     }
 
+    /**
+     * Uzbekgram yig'ilishi (uzbekgram.yml bu qiymatni true qiladi): ghost rejimi, reklamani yashirish,
+     * o'chirilgan/tahrirlangan xabarlarni saqlash funksiyalari butunlay o'chiq bo'ladi.
+     */
+    public static final boolean UZBEKGRAM = false;
+
     // ---- Ghost rejimi ----
     public static boolean ghost() {
-        return get("ghost", false);
+        return !UZBEKGRAM && get("ghost", false);
     }
 
     public static boolean ghostOnline() {
@@ -55,21 +61,21 @@ public class MilliyPro {
 
     /** Hikoyani ko'rganim egasiga bildirilmaydi: ghost yoki alohida «yashirin ko'rish». */
     public static boolean ghostStory() {
-        return ghost() && get("ghost_story", true) || get("story_anon", false);
+        return !UZBEKGRAM && (ghost() && get("ghost_story", true) || get("story_anon", false));
     }
 
     public static boolean ghostButton() {
-        return get("ghost_button", true);
+        return !UZBEKGRAM && get("ghost_button", true);
     }
 
     // ---- Boshqa sozlamalar ----
     /** 0 — o'chiq, 1 — faqat suhbatdosh o'chirgani, 2 — hammasi. */
     public static int keepDeletedMode() {
-        return prefs().getInt("keep_deleted", 0);
+        return UZBEKGRAM ? 0 : prefs().getInt("keep_deleted", 0);
     }
 
     public static boolean keepEdits() {
-        return get("keep_edits", false);
+        return !UZBEKGRAM && get("keep_edits", false);
     }
 
     public static boolean strangers() {
@@ -85,6 +91,9 @@ public class MilliyPro {
      * Standart holatda reklama ko'rinadi; foydalanuvchi Sozlamalardan yashirishi mumkin.
      */
     public static boolean hideAds(int account) {
+        if (UZBEKGRAM) {
+            return false;
+        }
         final SharedPreferences p = prefs();
         final String key = "hide_ads_" + account;
         if (p.contains(key)) {

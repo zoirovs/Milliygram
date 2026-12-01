@@ -57,6 +57,8 @@ public class MilliyProActivity extends BaseFragment {
             {R.string.MilliyBackup, R.drawable.msg_saved, 0xFF9AA6B2, 0xFF6F7C88},
     };
 
+    private static final int CAT_GHOST = 6;
+
     private void buildCategory(int c) {
         switch (c) {
             case 0: buildQuick(); buildOther(); break;
@@ -83,6 +85,7 @@ public class MilliyProActivity extends BaseFragment {
                 info(R.string.MilliyCatHint);
                 header(0);
             }
+            if (MilliyPro.UZBEKGRAM && c == CAT_GHOST) continue;
             final int cat = c;
             String t = LocaleController.getString(CATS[c][0]);
             MilliyRow r = new MilliyRow(getParentActivity(), CATS[c][1], CATS[c][2], CATS[c][3]).setTexts(t, null).setValue(null, true);
@@ -164,6 +167,7 @@ public class MilliyProActivity extends BaseFragment {
             buildCategory(category);
         } else if (searchMode) {
             for (int c = 0; c < CATS.length; c++) {
+                if (MilliyPro.UZBEKGRAM && c == CAT_GHOST) continue;
                 buildCategory(c);
             }
         } else {
@@ -181,14 +185,16 @@ public class MilliyProActivity extends BaseFragment {
     private void buildQuick() {
         header(R.string.MilliyQuickHeader);
         tilesView = null;
-        String adsT = LocaleController.getString(R.string.MilliyHideAds);
-        MilliyRow ads = newRow(adsT).setTexts(adsT, null).setSwitch(MilliyPro.hideAds(currentAccount));
-        ads.setOnClickListener(v -> {
-            boolean nv = !MilliyPro.hideAds(currentAccount);
-            MilliyPro.setHideAds(currentAccount, nv);
-            ads.setChecked(nv);
-        });
-        addRow(ads, adsT);
+        if (!MilliyPro.UZBEKGRAM) {
+            String adsT = LocaleController.getString(R.string.MilliyHideAds);
+            MilliyRow ads = newRow(adsT).setTexts(adsT, null).setSwitch(MilliyPro.hideAds(currentAccount));
+            ads.setOnClickListener(v -> {
+                boolean nv = !MilliyPro.hideAds(currentAccount);
+                MilliyPro.setHideAds(currentAccount, nv);
+                ads.setChecked(nv);
+            });
+            addRow(ads, adsT);
+        }
         action(LocaleController.getString(R.string.MilliyUiScript), MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
         String district = MilliyData.getDistrictName(currentAccount);
         action(LocaleController.getString(R.string.MilliyMyRegion), district != null ? MilliyTranslit.ui(district) : LocaleController.getString(R.string.MilliyChooseRegion),
@@ -363,7 +369,7 @@ public class MilliyProActivity extends BaseFragment {
         // Xabarlar
         header(R.string.MilliyMessages);
         String[] modes = {LocaleController.getString(R.string.MilliyKeepOff), LocaleController.getString(R.string.MilliyKeepOthers), LocaleController.getString(R.string.MilliyKeepAll)};
-        action(LocaleController.getString(R.string.MilliyKeepDeleted), modes[MilliyPro.keepDeletedMode()], () -> {
+        if (!MilliyPro.UZBEKGRAM) action(LocaleController.getString(R.string.MilliyKeepDeleted), modes[MilliyPro.keepDeletedMode()], () -> {
             AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
             b.setTitle(LocaleController.getString(R.string.MilliyKeepDeleted));
             b.setItems(modes, (d, w) -> {
@@ -372,12 +378,16 @@ public class MilliyProActivity extends BaseFragment {
             });
             showDialog(b.create());
         });
-        check(R.string.MilliyKeepEdits, R.string.MilliyKeepEditsInfo, "keep_edits", false, null);
+        if (!MilliyPro.UZBEKGRAM) {
+            check(R.string.MilliyKeepEdits, R.string.MilliyKeepEditsInfo, "keep_edits", false, null);
+        }
         check(R.string.MilliyConfirmGift, 0, "confirm_gift", true, null);
         check(R.string.MilliyOneTimeVoice, R.string.MilliyOneTimeVoiceInfo, "one_time_voice", false, null);
         check(R.string.MilliyTimeSeconds, R.string.MilliyTimeSecondsInfo, "time_seconds", false,
                 () -> getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, 0));
-        info(R.string.MilliyKeepHint);
+        if (!MilliyPro.UZBEKGRAM) {
+            info(R.string.MilliyKeepHint);
+        }
     }
 
     private void buildTranslate() {
@@ -498,7 +508,9 @@ public class MilliyProActivity extends BaseFragment {
     private void buildStories() {
         // Hikoyalar
         header(R.string.MilliyStories);
-        check(R.string.MilliyStoryAnon, R.string.MilliyStoryAnonInfo, "story_anon", false, null);
+        if (!MilliyPro.UZBEKGRAM) {
+            check(R.string.MilliyStoryAnon, R.string.MilliyStoryAnonInfo, "story_anon", false, null);
+        }
         check(R.string.MilliyHideStories, R.string.MilliyHideStoriesInfo, "hide_stories", false, () -> getNotificationCenter().postNotificationName(NotificationCenter.storiesUpdated));
         check(R.string.MilliyStoryDownload, R.string.MilliyStoryDownloadInfo, "story_download", true, null);
         info(R.string.MilliyStoriesHint);
