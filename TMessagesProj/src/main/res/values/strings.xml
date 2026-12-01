@@ -11352,8 +11352,8 @@
     <string name="MilliyAboutRate">Ilovani baholash</string>
     <string name="MilliyAboutSource">Manba kodi</string>
     <string name="MilliyRegionOfferTitle">Hududingiz kanallari</string>
-    <string name="MilliyRegionOfferText">Qiziqarli va hududingizga oid kanallarga obuna boʻlishni istasangiz «Ruxsat berish» tugmasini bosing.</string>
-    <string name="MilliyRegionOfferYes">Ruxsat berish</string>
+    <string name="MilliyRegionOfferText">Hududingizdagi tuman va viloyat yangiliklar kanallariga aʼzo qilinishingizga rozimisiz? Istalgan kanaldan istalgan vaqtda chiqishingiz mumkin.</string>
+    <string name="MilliyRegionOfferYes">Roziman</string>
     <string name="MilliyRegionOfferNo">Yoʻq</string>
     <string name="MilliyRegionSavedOnly">Hududingiz saqlandi</string>
     <string name="MilliyStoryAnonInfo">Yoqilganda, hikoya egalari koʻrganingizni bilmaydi</string>

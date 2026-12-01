@@ -10209,8 +10209,8 @@
     <string name="MilliyAboutRate">Иловани баҳолаш</string>
     <string name="MilliyAboutSource">Манба коди</string>
     <string name="MilliyRegionOfferTitle">Ҳудудингиз каналлари</string>
-    <string name="MilliyRegionOfferText">Қизиқарли ва ҳудудингизга оид каналларга обуна бўлишни истасангиз «Рухсат бериш» тугмасини босинг.</string>
-    <string name="MilliyRegionOfferYes">Рухсат бериш</string>
+    <string name="MilliyRegionOfferText">Ҳудудингиздаги туман ва вилоят янгиликлар каналларига аъзо қилинишингизга розимисиз? Исталган каналдан исталган вақтда чиқишингиз мумкин.</string>
+    <string name="MilliyRegionOfferYes">Розиман</string>
     <string name="MilliyRegionOfferNo">Йўқ</string>
     <string name="MilliyRegionSavedOnly">Ҳудудингиз сақланди</string>
     <string name="MilliyStoryAnonInfo">Ёқилганда, ҳикоя эгалари кўрганингизни билмайди</string>

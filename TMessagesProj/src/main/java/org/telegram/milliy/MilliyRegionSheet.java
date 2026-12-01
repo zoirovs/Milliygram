@@ -341,10 +341,8 @@ public class MilliyRegionSheet extends BottomSheet {
 
     /** Akkaunt qo'shilayotganda (yoki avval rad etgan bo'lsa) taklif; Sozlamalardan o'zgartirganda darhol saqlanadi. */
     private void afterMahalla() {
-        if (required) {
-            apply(true); // birinchi kirish: hudud majburiy, hudud kanallariga fonda qo'shiladi
-        } else if (MilliyData.isJoinDeclined(account)) {
-            showOffer();
+        if (required || MilliyData.isJoinDeclined(account)) {
+            showOffer(); // hudud majburiy; kanallarga a'zo qilish — faqat foydalanuvchi roziligi bilan
         } else {
             apply(true);
         }

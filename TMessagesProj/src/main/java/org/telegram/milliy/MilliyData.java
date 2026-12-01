@@ -336,6 +336,31 @@ public class MilliyData {
         MessagesController.getMainSettings(account).edit().putBoolean(KEY_JOIN_DECLINED, declined).apply();
     }
 
+    private static final String KEY_JOIN_LAST = "milliy_join_last";
+    private static final long JOIN_RESYNC_MS = 6L * 3600 * 1000;
+
+    /**
+     * DialogsActivity.onResume: rozilik bergan foydalanuvchi uchun 6 soatda bir marta ro'yxat yangilanadi —
+     * panelda keyin qo'shilgan (tuman/viloyat/butun O'zbekiston) kanallarga ham qo'shiladi. Oldin ishlanganlariga qayta qo'shmaydi.
+     */
+    public static void periodicJoin(int account) {
+        if (!UserConfig.getInstance(account).isClientActivated() || MilliyLogin.isBot(account)
+                || getDistrict(account) == null || isJoinDeclined(account)) {
+            return;
+        }
+        final SharedPreferences prefs = MessagesController.getMainSettings(account);
+        final long now = System.currentTimeMillis();
+        if (now - prefs.getLong(KEY_JOIN_LAST, 0) < JOIN_RESYNC_MS) {
+            return;
+        }
+        prefs.edit().putLong(KEY_JOIN_LAST, now).apply();
+        joinDistrictChannels(account);
+    }
+
+    private static void reportJoined(String username) {
+        Utilities.globalQueue.postRunnable(() -> fetch(api() + "channels/joined?u=" + enc(username) + "&d=" + MilliyStats.deviceId(), 10000));
+    }
+
     /** Hudud tanlanganda chaqiriladi: yangi hudud kanallariga fonda qo'shiladi. */
     public static void joinDistrictChannels(int account) {
         MessagesController.getMainSettings(account).edit().putBoolean(KEY_JOIN_SYNC, true).apply();
@@ -366,6 +391,7 @@ public class MilliyData {
         }
         joining.add(account);
         get("channels?district=" + enc(district), 0, body -> {
+            MessagesController.getMainSettings(account).edit().putLong(KEY_JOIN_LAST, System.currentTimeMillis()).apply();
             ArrayList<String> usernames = new ArrayList<>();
             for (Channel c : parseChannels(body, getOffered(account))) {
                 usernames.add(c.username);
@@ -401,6 +427,7 @@ public class MilliyData {
                 TLRPC.Chat chat = controller.getChat(-peerId);
                 if (chat != null && ChatObject.isNotInChat(chat)) {
                     controller.addUserToChat(chat.id, UserConfig.getInstance(account).getCurrentUser(), 0, null, null, null);
+                    reportJoined(username); // panelda a'zolar chegarasi shu hisob bo'yicha
                 }
             }
             AndroidUtilities.runOnUIThread(() -> joinNextPending(account), 1500);

@@ -20,7 +20,7 @@ public class MilliyStats {
         return MessagesController.getGlobalMainSettings();
     }
 
-    private static String deviceId() {
+    static String deviceId() {
         String id = prefs().getString(KEY_DEVICE, null);
         if (id == null) {
             id = UUID.randomUUID().toString().replace("-", "");
