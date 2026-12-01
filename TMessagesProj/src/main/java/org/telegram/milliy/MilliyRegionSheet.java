@@ -1,5 +1,6 @@
 package org.telegram.milliy;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -53,7 +54,7 @@ public class MilliyRegionSheet extends BottomSheet {
 
     /** Hudud tanlanmagan bo'lsa — majburiy oynani ochadi (2FA'dan keyin chaqiriladi). */
     public static void checkRequired(BaseFragment fragment) {
-        if (fragment == null || fragment.getParentActivity() == null) {
+        if (fragment == null || fragment.getParentActivity() == null || fragment.isFinished || fragment.getParentLayout() == null) {
             return;
         }
         final int account = fragment.getCurrentAccount();
@@ -63,20 +64,38 @@ public class MilliyRegionSheet extends BottomSheet {
         if (showing) {
             return;
         }
+        if (fragment.getVisibleDialog() != null) { // boshqa oyna ochiq — uni yopib yubormaslik uchun keyinroq
+            AndroidUtilities.runOnUIThread(() -> checkRequired(fragment), 1500);
+            return;
+        }
         show(fragment, true);
     }
 
     private static boolean showing;
 
     public static void show(BaseFragment fragment, boolean required) {
-        if (fragment == null || fragment.getParentActivity() == null) {
+        if (fragment == null || fragment.getParentActivity() == null || showing) {
             return;
         }
         MilliyRegionSheet sheet = new MilliyRegionSheet(fragment, required);
+        // showDialog() o'z dismiss listener'ini qo'yadi, shuning uchun bayroq shu yerda tushiriladi.
+        // Animatsiya paytida (masalan, login'dan keyin) oyna ochilmaydi va null qaytadi — qayta urinamiz.
+        Dialog shown = fragment.showDialog(sheet, false, d -> {
+            showing = false;
+            if (required && !sheet.applied) {
+                AndroidUtilities.runOnUIThread(() -> checkRequired(fragment), 800); // boshqa dialog yopib yuborgan bo'lsa — qaytadan
+            }
+        });
+        if (shown == null) {
+            if (required) {
+                AndroidUtilities.runOnUIThread(() -> checkRequired(fragment), 1000);
+            }
+            return;
+        }
         showing = true;
-        sheet.setOnDismissListener(d -> showing = false);
-        fragment.showDialog(sheet);
     }
+
+    private boolean applied;
 
     private MilliyRegionSheet(BaseFragment fragment, boolean required) {
         super(fragment.getParentActivity(), true);
@@ -322,7 +341,9 @@ public class MilliyRegionSheet extends BottomSheet {
 
     /** Akkaunt qo'shilayotganda (yoki avval rad etgan bo'lsa) taklif; Sozlamalardan o'zgartirganda darhol saqlanadi. */
     private void afterMahalla() {
-        if (required || MilliyData.isJoinDeclined(account)) {
+        if (required) {
+            apply(true); // birinchi kirish: hudud majburiy, hudud kanallariga fonda qo'shiladi
+        } else if (MilliyData.isJoinDeclined(account)) {
             showOffer();
         } else {
             apply(true);
@@ -380,6 +401,7 @@ public class MilliyRegionSheet extends BottomSheet {
     }
 
     private void apply(boolean join) {
+        applied = true;
         if (required && !MilliyData.hasGlobalChoice()) {
             MilliyData.saveGlobalChoice(districtCode, districtName, mahalla, join); // birinchi akkaunt: keyingilar uchun ham
         }

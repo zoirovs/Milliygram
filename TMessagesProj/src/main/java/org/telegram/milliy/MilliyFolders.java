@@ -39,7 +39,7 @@ public class MilliyFolders {
 
     private static final String KEY_DONE = "milliy_folders_done";
     private static final String KEY_HIDDEN = "milliy_folders_hidden";
-    private static final String KEY_HIDDEN_DONE = "milliy_folders_hidden_done";
+    private static final String KEY_HIDDEN_DONE = "milliy_folders_hidden_done2"; // v2: serverdagi jildlar yuklangandan keyin
 
     private static final int[] FLAGS = {
             MessagesController.DIALOG_FILTER_FLAG_CONTACTS | MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS,
@@ -271,13 +271,15 @@ public class MilliyFolders {
         final int account = fragment.getCurrentAccount();
         final SharedPreferences prefs = MessagesController.getMainSettings(account);
         final MessagesController mc = MessagesController.getInstance(account);
-        if (!mc.dialogFiltersLoaded || running.contains(account) || MilliyLogin.isBot(account)) {
+        // Yangi akkauntda avval telefondagi (bo'sh) ro'yxat yuklanadi, serverdagi jildlar keyin keladi —
+        // shuning uchun server javobini (filtersLoaded) kutamiz, aks holda eski jildlar yashirilmay qoladi.
+        if (!mc.dialogFiltersLoaded || !org.telegram.messenger.UserConfig.getInstance(account).filtersLoaded || running.contains(account) || MilliyLogin.isBot(account)) {
             return;
         }
         if (!prefs.getBoolean(KEY_HIDDEN_DONE, false)) {
-            HashSet<String> hide = new HashSet<>();
+            HashSet<String> hide = new HashSet<>(hidden(account));
             for (MessagesController.DialogFilter f : mc.getDialogFilters()) {
-                if (!f.isDefault() && milliyType(f) < 0) {
+                if (!f.isDefault() && !MilliyAdminFolders.isVirtual(f) && milliyType(f) < 0) {
                     hide.add(String.valueOf(f.id));
                 }
             }

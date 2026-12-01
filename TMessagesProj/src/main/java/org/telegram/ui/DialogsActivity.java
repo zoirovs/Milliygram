@@ -10774,6 +10774,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         } else if (id == NotificationCenter.filterSettingsUpdated) {
             showFiltersHint();
+            if (!onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+                org.telegram.milliy.MilliyFolders.ensure(this); // serverdagi jildlar yuklandi (filtersLoaded) — eskilarini yashirish
+            }
         } else if (id == NotificationCenter.newSuggestionsAvailable) {
             showNextSupportedSuggestion();
             updateDialogsHint();

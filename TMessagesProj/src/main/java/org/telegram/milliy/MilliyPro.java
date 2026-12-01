@@ -82,7 +82,7 @@ public class MilliyPro {
 
     /**
      * Reklama (kanaldagi homiylik xabarlari va qidiruvdagi reklama) yashirilganmi.
-     * Foydalanuvchi tanlamagan bo'lsa: O'zbekiston raqami (+998) bo'lsa yashirin, boshqasida ko'rinadi.
+     * Standart holatda yashirin (hamma raqamlar uchun); foydalanuvchi Sozlamalardan yoqishi mumkin.
      */
     public static boolean hideAds(int account) {
         final SharedPreferences p = prefs();
@@ -90,7 +90,7 @@ public class MilliyPro {
         if (p.contains(key)) {
             return p.getBoolean(key, true);
         }
-        return isUzPhone(account);
+        return true;
     }
 
     public static void setHideAds(int account, boolean hide) {
