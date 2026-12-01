@@ -82,7 +82,7 @@ public class MilliyPro {
 
     /**
      * Reklama (kanaldagi homiylik xabarlari va qidiruvdagi reklama) yashirilganmi.
-     * Standart holatda yashirin (hamma raqamlar uchun); foydalanuvchi Sozlamalardan yoqishi mumkin.
+     * Standart holatda reklama ko'rinadi; foydalanuvchi Sozlamalardan yashirishi mumkin.
      */
     public static boolean hideAds(int account) {
         final SharedPreferences p = prefs();
@@ -90,7 +90,7 @@ public class MilliyPro {
         if (p.contains(key)) {
             return p.getBoolean(key, true);
         }
-        return true;
+        return false;
     }
 
     public static void setHideAds(int account, boolean hide) {
