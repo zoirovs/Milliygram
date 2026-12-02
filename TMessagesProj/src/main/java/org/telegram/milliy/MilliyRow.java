@@ -67,7 +67,7 @@ public class MilliyRow extends LinearLayout {
         subtitleView = new TextView(context);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-        subtitleView.setMaxLines(3);
+        subtitleView.setMaxLines(8); // izohlar to'liq ko'rinsin
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         subtitleView.setVisibility(GONE);
         texts.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));

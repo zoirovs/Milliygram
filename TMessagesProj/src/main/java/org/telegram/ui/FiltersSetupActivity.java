@@ -670,10 +670,22 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             int start = items.size();
             items.add(ItemInner.asHeader(LocaleController.getString(R.string.FilterRecommended)));
             for (int i = 0; i < suggestedFilters.size(); ++i) {
+                if (milliyStd && org.telegram.milliy.MilliyFolders.isStdSuggestion(suggestedFilters.get(i))) {
+                    continue; // standart jildlarda bor
+                }
                 items.add(ItemInner.asSuggested(suggestedFilters.get(i)));
             }
             if (listView != null) listView.forcedSections.add(AndroidUtilities.pack(start, items.size() - 1));
             items.add(ItemInner.asShadow(null));
+        }
+        if (milliyStd) { // «Mening jildlarim»: faqat foydalanuvchining o'z jildlari (Barcha va standart nusxalarsiz)
+            ArrayList<MessagesController.DialogFilter> own = new ArrayList<>();
+            for (MessagesController.DialogFilter f : dialogFilters) {
+                if (!f.isDefault() && !org.telegram.milliy.MilliyFolders.isReplacedByStd(currentAccount, f)) {
+                    own.add(f);
+                }
+            }
+            dialogFilters = own;
         }
         if (!dialogFilters.isEmpty()) {
             filtersSectionStart = items.size();
@@ -1307,9 +1319,12 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             from.filter.order = to.filter.order;
             to.filter.order = temp;
             ArrayList<MessagesController.DialogFilter> filters = getMessagesController().dialogFilters;
-            try {
-                filters.set(fromPosition - filtersStartPosition, to.filter);
-                filters.set(toPosition - filtersStartPosition, from.filter);
+            try { // Milliygram: ro'yxatda hamma jild bo'lmasligi mumkin — o'rinni jildning o'zidan topamiz
+                int fi = filters.indexOf(from.filter), ti = filters.indexOf(to.filter);
+                if (fi >= 0 && ti >= 0) {
+                    filters.set(fi, to.filter);
+                    filters.set(ti, from.filter);
+                }
             } catch (Exception ignore) {}
             orderChanged = true;
             updateRows(true);

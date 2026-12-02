@@ -111,9 +111,8 @@ public class MilliyFolders {
     }
 
     // «Standart jildlar» (yoqiq): tablar boshida doim Barcha · Shaxsiy · Guruhlar · Kanallar · Botlar (telefondagi virtual
-    // jildlar — MilliyAdminFolders.STD_*, serverga yozilmaydi, limitga kirmaydi). Ulardan keyin foydalanuvchining o'z jildlari:
-    // shu ilovada yaratgan/tahrirlagan yoki «Yashirin jildlar»dan ochganlari. Boshqa klientlardan qolgan va eski versiyalar
-    // serverda yaratgan Shaxsiy/Guruhlar/... nusxalari yashiriladi. O'chirilsa — oddiy Telegram kabi: faqat serverdagi jildlar.
+    // jildlar — MilliyAdminFolders.STD_*, serverga yozilmaydi, limitga kirmaydi). Ulardan keyin foydalanuvchining o'z jildlari
+    // (qo'lda yashirganlaridan tashqari). Eski versiyalar yoki boshqa klientlar serverda yaratgan Shaxsiy/Guruhlar/... nusxalari yashiriladi. O'chirilsa — oddiy Telegram kabi: faqat serverdagi jildlar.
     private static final String KEY_STRICT = "milliy_folders_strict";
     private static final String KEY_ALLOWED = "milliy_folders_allowed";
     private static final String KEY_USER_HIDDEN = "milliy_folders_user_hidden";
@@ -159,10 +158,7 @@ public class MilliyFolders {
         if (!isStrict(account)) {
             return true;
         }
-        if (isReplacedByStd(account, f)) {
-            return false; // standart jildning serverdagi nusxasi — o'rnida virtual standart jild turadi
-        }
-        return set(account, KEY_ALLOWED).contains(id);
+        return !isReplacedByStd(account, f); // standart jildning serverdagi nusxasi yashirin, o'z jildlari ko'rinadi
     }
 
     /** Jildni faqat shu ilovada yashirish (serverda qoladi). */
@@ -268,6 +264,16 @@ public class MilliyFolders {
     private static final Set<String> STD_NAMES = new HashSet<>(java.util.Arrays.asList(
             "shaxsiy", "şaxsiy", "шахсий", "guruhlar", "гуруҳлар", "kanallar", "каналлар", "botlar", "ботлар",
             "personal", "private", "groups", "channels", "bots"));
+
+    /** Telegram tavsiya qilgan jild standart jildlardan biri bilan bir xilmi (Shaxsiy/Guruhlar/Kanallar/Botlar). */
+    public static boolean isStdSuggestion(org.telegram.tgnet.TLRPC.TL_dialogFilterSuggested sg) {
+        if (sg == null || sg.filter == null || !sg.filter.include_peers.isEmpty()) {
+            return false;
+        }
+        org.telegram.tgnet.TLRPC.DialogFilter f = sg.filter;
+        int n = (f.contacts || f.non_contacts ? 1 : 0) + (f.groups ? 1 : 0) + (f.broadcasts ? 1 : 0) + (f.bots ? 1 : 0);
+        return n == 1 && !f.exclude_read && !f.exclude_muted;
+    }
 
     /** Yashirin jildlar ro'yxati: bosilgani qayta ko'rsatiladi. */
     public static void showHiddenFolders(BaseFragment fragment, Runnable onChange) {

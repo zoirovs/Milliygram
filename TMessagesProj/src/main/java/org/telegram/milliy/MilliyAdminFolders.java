@@ -174,6 +174,35 @@ public class MilliyAdminFolders {
         return false;
     }
 
+    private static final android.util.SparseIntArray unreadCache = new android.util.SparseIntArray();
+    private static final android.util.SparseLongArray unreadTime = new android.util.SparseLongArray();
+
+    /** Virtual jild tabidagi son: o'qilmagan chatlar (ovozsizlari — sozlamaga qarab), 0,7 s kesh. */
+    public static int unreadCount(int account, MessagesController.DialogFilter f) {
+        final int key = account * 100000 + f.id;
+        final long now = android.os.SystemClock.elapsedRealtime();
+        if (now - unreadTime.get(key, 0) < 700) {
+            return unreadCache.get(key, 0);
+        }
+        MessagesController mc = MessagesController.getInstance(account);
+        boolean countMuted = org.telegram.messenger.NotificationsController.getInstance(account).showBadgeMuted;
+        int n = 0;
+        for (TLRPC.Dialog d : mc.getAllDialogs()) {
+            if (d == null || d.unread_count <= 0 && !d.unread_mark && d.unread_mentions_count <= 0) {
+                continue;
+            }
+            if (!countMuted && mc.isDialogMuted(d.id, 0) && d.unread_mentions_count <= 0) {
+                continue;
+            }
+            if (matches(account, f.milliyAdmin, d.id)) {
+                n++;
+            }
+        }
+        unreadCache.put(key, n);
+        unreadTime.put(key, now);
+        return n;
+    }
+
     private static boolean matchesStd(int account, int t, long dialogId) {
         MessagesController mc = MessagesController.getInstance(account);
         TLRPC.Dialog d = mc.dialogs_dict.get(dialogId);

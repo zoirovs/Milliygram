@@ -3631,7 +3631,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (tabId < 0 || tabId >= dialogFilters.size()) {
                         return 0;
                     }
-                    return getMessagesController().getDialogFilters().get(tabId).unreadCount;
+                    MessagesController.DialogFilter tabFilter = dialogFilters.get(tabId);
+                    if (org.telegram.milliy.MilliyAdminFolders.isVirtual(tabFilter)) { // Milliygram: virtual jildlar soni telefonda hisoblanadi
+                        return org.telegram.milliy.MilliyAdminFolders.unreadCount(currentAccount, tabFilter);
+                    }
+                    return tabFilter.unreadCount;
                 }
 
                 @Override
