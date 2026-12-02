@@ -10679,14 +10679,6 @@
     <string name="WalletTransferWorth">%1$s (%2$s)</string>
     <string name="Grams_one">%1$s Gram</string>
     <string name="Grams_other">%1$s Gram</string>
-    <string name="MilliyBotGuardTitle">Yangi bot</string>
-    <string name="MilliyBotGuardText">Siz **%1$s** botini birinçi marta oçyapsiz.\n\nFiribgarlar «bepul sovğa», «pul yutuği» yoki «Premium» deb botga olib kiradi va Telegram kodi, parol yoki karta maʼlumotini söraydi.\n\n**Kod, parol va karta maʼlumotini heç qaysi botga yubormang.**</string>
-    <string name="MilliyBotGuardContinue">Davom etiş</string>
-    <string name="MilliyBotGuardBack">Ortga</string>
-    <string name="MilliyBotGuardScamTitle">Firibgar bot</string>
-    <string name="MilliyBotGuardScamText">Bu bot **firibgar** deb belgilangan. U sizdan kod, parol yoki pul olişga urinadi.\n\nMilliygram bu çatni oçmaydi.</string>
-    <string name="MilliyBotGuardSetting">Bot havolalaridan himoya</string>
-    <string name="MilliyBotGuardSettingInfo">Yangi botda ogohlantiriş, firibgar botni bloklaş</string>
     <string name="MilliyLockSecure">Qulflangan çatda skrinşot yöq</string>
     <string name="MilliyLockSecureInfo">Qulflangan çat va seyfda skrinşot va ekran yozuvi bloklanadi</string>
     <string name="MilliyApkClean">Xotiradagi APK fayllarni tozalaş</string>

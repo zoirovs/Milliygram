@@ -12173,14 +12173,6 @@
     <string name="FpnvConsentSimSlot">SIM Slot</string>
     <string name="FpnvConsentSimSlotValue">SIM %1$d</string>
     <string name="FpnvConsentPhoneNumber">Phone Number</string>
-    <string name="MilliyBotGuardTitle">Yangi bot</string>
-    <string name="MilliyBotGuardText">Siz **%1$s** botini birinchi marta ochyapsiz.\n\nFiribgarlar «bepul sovgʻa», «pul yutugʻi» yoki «Premium» deb botga olib kiradi va Telegram kodi, parol yoki karta maʼlumotini soʻraydi.\n\n**Kod, parol va karta maʼlumotini hech qaysi botga yubormang.**</string>
-    <string name="MilliyBotGuardContinue">Davom etish</string>
-    <string name="MilliyBotGuardBack">Ortga</string>
-    <string name="MilliyBotGuardScamTitle">Firibgar bot</string>
-    <string name="MilliyBotGuardScamText">Bu bot **firibgar** deb belgilangan. U sizdan kod, parol yoki pul olishga urinadi.\n\nMilliygram bu chatni ochmaydi.</string>
-    <string name="MilliyBotGuardSetting">Bot havolalaridan himoya</string>
-    <string name="MilliyBotGuardSettingInfo">Yangi botda ogohlantirish, firibgar botni bloklash</string>
     <string name="MilliyLockSecure">Qulflangan chatda skrinshot yoʻq</string>
     <string name="MilliyLockSecureInfo">Qulflangan chat va seyfda skrinshot va ekran yozuvi bloklanadi</string>
     <string name="MilliyApkClean">Xotiradagi APK fayllarni tozalash</string>

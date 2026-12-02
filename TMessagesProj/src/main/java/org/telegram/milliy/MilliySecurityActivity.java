@@ -213,7 +213,7 @@ public class MilliySecurityActivity extends BaseFragment implements Notification
         scoreView.setText(LocaleController.formatString(R.string.MilliySecScore, good, total));
     }
 
-    /** Qo'shimcha himoya: bot havolalari, qulflangan chatda skrinshot, APK tozalash, akkauntni o'chirish. */
+    /** Qo'shimcha himoya: qulflangan chatda skrinshot, APK tozalash, akkauntni o'chirish. */
     private void buildExtra(Context context, LinearLayout root) {
         org.telegram.ui.Cells.HeaderCell header = new org.telegram.ui.Cells.HeaderCell(context);
         header.setText(LocaleController.getString(R.string.MilliyExtraProtection));
@@ -225,8 +225,7 @@ public class MilliySecurityActivity extends BaseFragment implements Notification
         box.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         root.addView(box, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        toggle(context, box, R.string.MilliyBotGuardSetting, R.string.MilliyBotGuardSettingInfo, "bot_guard");
-        toggle(context, box, R.string.MilliyLockSecure, R.string.MilliyLockSecureInfo, "lock_secure");
+        toggle(context, box, R.string.MilliyLockSecure, R.string.MilliyLockSecureInfo, "lock_secure", false);
 
         org.telegram.ui.Cells.TextSettingsCell clean = new org.telegram.ui.Cells.TextSettingsCell(context);
         clean.setText(LocaleController.getString(R.string.MilliyApkClean), true);
@@ -248,12 +247,12 @@ public class MilliySecurityActivity extends BaseFragment implements Notification
         root.addView(info);
     }
 
-    private void toggle(Context context, LinearLayout box, int title, int value, String key) {
+    private void toggle(Context context, LinearLayout box, int title, int value, String key, boolean def) {
         org.telegram.ui.Cells.TextCheckCell cell = new org.telegram.ui.Cells.TextCheckCell(context);
         cell.setBackground(Theme.getSelectorDrawable(true));
-        cell.setTextAndValueAndCheck(LocaleController.getString(title), LocaleController.getString(value), MilliyPro.get(key, true), true, true);
+        cell.setTextAndValueAndCheck(LocaleController.getString(title), LocaleController.getString(value), MilliyPro.get(key, def), true, true);
         cell.setOnClickListener(v -> {
-            boolean now = !MilliyPro.get(key, true);
+            boolean now = !MilliyPro.get(key, def);
             MilliyPro.prefs().edit().putBoolean(key, now).apply();
             cell.setChecked(now);
         });

@@ -10679,14 +10679,6 @@
     <string name="WalletTransferWorth">%1$s (%2$s)</string>
     <string name="Grams_one">%1$s Грам</string>
     <string name="Grams_other">%1$s Грам</string>
-    <string name="MilliyBotGuardTitle">Янги бот</string>
-    <string name="MilliyBotGuardText">Сиз **%1$s** ботини биринчи марта очяпсиз.\n\nФирибгарлар «бепул совға», «пул ютуғи» ёки «Премиум» деб ботга олиб киради ва Телеграм коди, парол ёки карта маълумотини сўрайди.\n\n**Код, парол ва карта маълумотини ҳеч қайси ботга юборманг.**</string>
-    <string name="MilliyBotGuardContinue">Давом этиш</string>
-    <string name="MilliyBotGuardBack">Ортга</string>
-    <string name="MilliyBotGuardScamTitle">Фирибгар бот</string>
-    <string name="MilliyBotGuardScamText">Бу бот **фирибгар** деб белгиланган. У сиздан код, парол ёки пул олишга уринади.\n\nМиллийграм бу чатни очмайди.</string>
-    <string name="MilliyBotGuardSetting">Бот ҳаволаларидан ҳимоя</string>
-    <string name="MilliyBotGuardSettingInfo">Янги ботда огоҳлантириш, фирибгар ботни блоклаш</string>
     <string name="MilliyLockSecure">Қулфланган чатда скриншот йўқ</string>
     <string name="MilliyLockSecureInfo">Қулфланган чат ва сейфда скриншот ва экран ёзуви блокланади</string>
     <string name="MilliyApkClean">Хотирадаги APK файлларни тозалаш</string>

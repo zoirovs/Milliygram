@@ -20292,9 +20292,7 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         avatarContainer.milliyBadge = chatMode == MODE_DEFAULT ? org.telegram.milliy.MilliyBadges.of(currentChat, currentUser) : 0;
-        if (!org.telegram.milliy.MilliyBotGuard.check(this)) { // Milliygram: yangi/firibgar bot himoyasi
-            org.telegram.milliy.MilliyBadges.warnIfScam(this, getDialogId(), avatarContainer.milliyBadge);
-        }
+        org.telegram.milliy.MilliyBadges.warnIfScam(this, getDialogId(), avatarContainer.milliyBadge);
         if (chatMode == MODE_SUGGESTIONS && currentChat != null) {
             if (isSubscriberSuggestions) {
                 avatarContainer.setTitle(ForumUtilities.getMonoForumTitle(currentAccount, currentChat), currentChat.scam, currentChat.fake, currentChat.verified, false, null, animated);

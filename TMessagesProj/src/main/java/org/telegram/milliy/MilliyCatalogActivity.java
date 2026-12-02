@@ -7,6 +7,7 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -20,10 +21,14 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextDetailSettingsCell;
+import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
 
 /** Sozlamalar → Milliygram: «Botlar» katalogi va «Ilova haqida». Ma'lumot serverdan keladi, panelda o'zgartiriladi. */
@@ -110,8 +115,74 @@ public class MilliyCatalogActivity extends BaseFragment {
             }
             String desc = b.optString("description");
             String title = b.optString("title", username);
-            addRow(title, TextUtils.isEmpty(desc) ? "@" + username : desc, i < bots.length() - 1, () -> openUsername(username));
+            addBotRow(username, title, desc, i < bots.length() - 1);
         }
+    }
+
+    /** Bot qatori: chapda bot logosi (Telegram'dagi profil rasmi), o'ngda nomi, izohi va @username. */
+    private void addBotRow(String username, String title, String desc, boolean divider) {
+        Context context = getParentActivity();
+        FrameLayout row = new FrameLayout(context) {
+            @Override
+            protected void onDraw(android.graphics.Canvas canvas) {
+                if (divider) {
+                    canvas.drawLine(LocaleController.isRTL ? 0 : AndroidUtilities.dp(80), getMeasuredHeight() - 1,
+                            getMeasuredWidth() - (LocaleController.isRTL ? AndroidUtilities.dp(80) : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
+                }
+            }
+        };
+        row.setWillNotDraw(false);
+        row.setBackground(Theme.getSelectorDrawable(false));
+        row.setOnClickListener(v -> openUsername(username));
+
+        final AvatarDrawable avatarDrawable = new AvatarDrawable();
+        avatarDrawable.setInfo(username.hashCode(), title, null);
+        final BackupImageView avatar = new BackupImageView(context);
+        avatar.setRoundRadius(AndroidUtilities.dp(26));
+        avatar.setImageDrawable(avatarDrawable);
+        row.addView(avatar, LayoutHelper.createFrame(52, 52, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 16, 12, 16, 12));
+
+        LinearLayout texts = new LinearLayout(context);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(context);
+        name.setText(title);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        name.setTypeface(AndroidUtilities.bold());
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        texts.addView(name);
+        if (!TextUtils.isEmpty(desc)) {
+            TextView d = new TextView(context);
+            d.setText(desc);
+            d.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            d.setLineSpacing(AndroidUtilities.dp(1), 1f);
+            d.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            texts.addView(d, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+        }
+        TextView un = new TextView(context);
+        un.setText("@" + username);
+        un.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        un.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
+        texts.addView(un, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+        row.addView(texts, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                Gravity.TOP, LocaleController.isRTL ? 16 : 80, 12, LocaleController.isRTL ? 80 : 16, 12));
+        list.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TLObject known = getMessagesController().getUserOrChat(username);
+        if (known instanceof TLRPC.User) {
+            avatar.setForUserOrChat(known, avatarDrawable);
+            return;
+        }
+        getMessagesController().getUserNameResolver().resolve(username, peerId -> AndroidUtilities.runOnUIThread(() -> {
+            if (peerId == null || getParentActivity() == null) {
+                return;
+            }
+            TLRPC.User user = getMessagesController().getUser(peerId);
+            if (user != null) {
+                avatar.setForUserOrChat(user, avatarDrawable);
+            }
+        }));
     }
 
     private void showAbout(JSONObject o) {

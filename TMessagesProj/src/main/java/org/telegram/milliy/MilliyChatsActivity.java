@@ -176,7 +176,7 @@ public class MilliyChatsActivity extends BaseFragment implements NotificationCen
         super.onResume();
         if (mode == VAULT && getParentActivity() != null) { // seyf ro'yxatida skrinshot yo'q
             if (flagSecure == null) {
-                flagSecure = new org.telegram.messenger.FlagSecureReason(getParentActivity().getWindow(), () -> MilliyPro.get("lock_secure", true));
+                flagSecure = new org.telegram.messenger.FlagSecureReason(getParentActivity().getWindow(), () -> MilliyPro.get("lock_secure", false));
             }
             flagSecure.attach();
         }

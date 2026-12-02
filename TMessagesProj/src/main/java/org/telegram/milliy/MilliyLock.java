@@ -54,7 +54,7 @@ public class MilliyLock {
 
     /** Qulflangan yoki seyfdagi chat: skrinshot va ekran yozuvi bloklanadi (sozlamada o'chirsa bo'ladi). */
     public static boolean isProtected(int account, long dialogId) {
-        return MilliyPro.get("lock_secure", true) && (isLocked(account, dialogId) || isVault(account, dialogId));
+        return MilliyPro.get("lock_secure", false) && (isLocked(account, dialogId) || isVault(account, dialogId));
     }
 
     public static boolean hasPin(String kind) {
