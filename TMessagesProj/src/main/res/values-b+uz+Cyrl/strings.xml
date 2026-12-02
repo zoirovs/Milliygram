@@ -10762,4 +10762,5 @@
     <string name="MilliyAutoReplyEveryInfo">Битта одамга авто-жавоб неча соатда бир марта қайта юборилиши</string>
     <string name="MilliyStatusRowInfo">Ҳозирги ҳолатингиз — масалан «Ишдаман» ёки «Йўлдаман»</string>
     <string name="MilliyFoldersOpenInfo">Стандарт жилдлар, ўз жилдларингиз ва админ жилдлари</string>
+    <string name="MilliyIdLabel">Телеграм ID · нусхалаш учун босинг</string>
 </resources>

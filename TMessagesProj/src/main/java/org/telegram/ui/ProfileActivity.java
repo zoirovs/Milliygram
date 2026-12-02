@@ -13666,7 +13666,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     boolean containsQr = false;
                     boolean containsGift = false;
                     if (position == milliyIdRow) {
-                        detailCell.setTextAndValue(org.telegram.milliy.MilliyPro.formatId(userId != 0 ? getMessagesController().getUser(userId) : null, currentChat), "ID", false);
+                        detailCell.setTextAndValue(org.telegram.milliy.MilliyPro.formatId(userId != 0 ? getMessagesController().getUser(userId) : null, currentChat), getString(R.string.MilliyIdLabel), false);
                     } else if (position == birthdayRow) {
                         TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
                         if (userFull != null && userFull.birthday != null) {

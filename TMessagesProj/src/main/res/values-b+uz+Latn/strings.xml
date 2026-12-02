@@ -10762,4 +10762,5 @@
     <string name="MilliyAutoReplyEveryInfo">Bitta odamga avto-javob neça soatda bir marta qayta yuborilişi</string>
     <string name="MilliyStatusRowInfo">Hozirgi holatingiz — masalan «Işdaman» yoki «Yöldaman»</string>
     <string name="MilliyFoldersOpenInfo">Standart jildlar, öz jildlaringiz va admin jildlari</string>
+    <string name="MilliyIdLabel">Telegram ID · nusxalaş uçun bosing</string>
 </resources>
