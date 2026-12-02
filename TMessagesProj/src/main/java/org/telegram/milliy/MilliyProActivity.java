@@ -187,20 +187,20 @@ public class MilliyProActivity extends BaseFragment {
         tilesView = null;
         if (!MilliyPro.UZBEKGRAM) {
             String adsT = LocaleController.getString(R.string.MilliyHideAds);
-            MilliyRow ads = newRow(adsT).setTexts(adsT, null).setSwitch(MilliyPro.hideAds(currentAccount));
+            MilliyRow ads = newRow(adsT).setTexts(adsT, LocaleController.getString(R.string.MilliyHideAdsInfo)).setSwitch(MilliyPro.hideAds(currentAccount));
             ads.setOnClickListener(v -> {
                 boolean nv = !MilliyPro.hideAds(currentAccount);
                 MilliyPro.setHideAds(currentAccount, nv);
                 ads.setChecked(nv);
             });
-            addRow(ads, adsT);
+            addRow(ads, adsT + " " + LocaleController.getString(R.string.MilliyHideAdsInfo));
         }
-        action(LocaleController.getString(R.string.MilliyUiScript), MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
+        action(LocaleController.getString(R.string.MilliyUiScript), R.string.MilliyUiScriptInfo, MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
         String district = MilliyData.getDistrictName(currentAccount);
-        action(LocaleController.getString(R.string.MilliyMyRegion), district != null ? MilliyTranslit.ui(district) : LocaleController.getString(R.string.MilliyChooseRegion),
+        action(LocaleController.getString(R.string.MilliyMyRegion), R.string.MilliyMyRegionInfo, district != null ? MilliyTranslit.ui(district) : LocaleController.getString(R.string.MilliyChooseRegion),
                 () -> MilliyRegionSheet.show(this, false));
         if (!MilliyLogin.isBot(currentAccount)) { // bot akkauntda 2FA/seans so'rovlari ishlamaydi
-            action(LocaleController.getString(R.string.MilliySecurity), LocaleController.getString(R.string.MilliySecOpen), () -> presentFragment(new MilliySecurityActivity()));
+            action(LocaleController.getString(R.string.MilliySecurity), R.string.MilliySecurityInfo, LocaleController.getString(R.string.MilliySecOpen), () -> presentFragment(new MilliySecurityActivity()));
         }
         check(R.string.MilliyInfoBar, R.string.MilliyInfoBarInfo, "info_bar", true, null);
         info(R.string.MilliyQuickHint);
@@ -346,7 +346,7 @@ public class MilliyProActivity extends BaseFragment {
         // Mening holatim
         header(R.string.MilliyStatus);
         String status = MilliyStatus.current(currentAccount);
-        action(LocaleController.getString(R.string.MilliyStatus), status != null ? status : LocaleController.getString(R.string.MilliyNotSet),
+        action(LocaleController.getString(R.string.MilliyStatus), R.string.MilliyStatusRowInfo, status != null ? status : LocaleController.getString(R.string.MilliyNotSet),
                 () -> MilliyStatus.show(this));
         info(R.string.MilliyStatusInfo);
     }
@@ -356,10 +356,10 @@ public class MilliyProActivity extends BaseFragment {
         header(R.string.MilliyGhost);
         check(R.string.MilliyGhost, R.string.MilliyGhostInfo, "ghost", false, this::build);
         if (MilliyPro.ghost()) {
-            check(R.string.MilliyGhostOnline, 0, "ghost_online", true, null);
-            check(R.string.MilliyGhostTyping, 0, "ghost_typing", true, null);
-            check(R.string.MilliyGhostRead, 0, "ghost_read", true, null);
-            check(R.string.MilliyGhostStory, 0, "ghost_story", true, null);
+            check(R.string.MilliyGhostOnline, R.string.MilliyGhostOnlineInfo, "ghost_online", true, null);
+            check(R.string.MilliyGhostTyping, R.string.MilliyGhostTypingInfo, "ghost_typing", true, null);
+            check(R.string.MilliyGhostRead, R.string.MilliyGhostReadInfo, "ghost_read", true, null);
+            check(R.string.MilliyGhostStory, R.string.MilliyGhostStoryInfo, "ghost_story", true, null);
         }
         check(R.string.MilliyGhostButton, R.string.MilliyGhostButtonInfo, "ghost_button", true, null);
         info(R.string.MilliyGhostHint);
@@ -369,7 +369,7 @@ public class MilliyProActivity extends BaseFragment {
         // Xabarlar
         header(R.string.MilliyMessages);
         String[] modes = {LocaleController.getString(R.string.MilliyKeepOff), LocaleController.getString(R.string.MilliyKeepOthers), LocaleController.getString(R.string.MilliyKeepAll)};
-        if (!MilliyPro.UZBEKGRAM) action(LocaleController.getString(R.string.MilliyKeepDeleted), modes[MilliyPro.keepDeletedMode()], () -> {
+        if (!MilliyPro.UZBEKGRAM) action(LocaleController.getString(R.string.MilliyKeepDeleted), R.string.MilliyKeepDeletedInfo, modes[MilliyPro.keepDeletedMode()], () -> {
             AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
             b.setTitle(LocaleController.getString(R.string.MilliyKeepDeleted));
             b.setItems(modes, (d, w) -> {
@@ -381,7 +381,7 @@ public class MilliyProActivity extends BaseFragment {
         if (!MilliyPro.UZBEKGRAM) {
             check(R.string.MilliyKeepEdits, R.string.MilliyKeepEditsInfo, "keep_edits", false, null);
         }
-        check(R.string.MilliyConfirmGift, 0, "confirm_gift", true, null);
+        check(R.string.MilliyConfirmGift, R.string.MilliyConfirmGiftInfo, "confirm_gift", true, null);
         check(R.string.MilliyOneTimeVoice, R.string.MilliyOneTimeVoiceInfo, "one_time_voice", false, null);
         check(R.string.MilliyTimeSeconds, R.string.MilliyTimeSecondsInfo, "time_seconds", false,
                 () -> getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, 0));
@@ -404,7 +404,7 @@ public class MilliyProActivity extends BaseFragment {
                 () -> getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated));
         check(R.string.MilliyAvatarProfile, R.string.MilliyAvatarProfileInfo, "avatar_profile", false, null);
         String[] shapes = {LocaleController.getString(R.string.MilliyAvatarCircle), LocaleController.getString(R.string.MilliyAvatarRounded), LocaleController.getString(R.string.MilliyAvatarSquare)};
-        action(LocaleController.getString(R.string.MilliyAvatarShape), shapes[Math.min(2, MilliyPro.prefs().getInt("avatar_shape", 0))], () -> {
+        action(LocaleController.getString(R.string.MilliyAvatarShape), R.string.MilliyAvatarShapeInfo, shapes[Math.min(2, MilliyPro.prefs().getInt("avatar_shape", 0))], () -> {
             AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
             b.setTitle(LocaleController.getString(R.string.MilliyAvatarShape));
             b.setItems(shapes, (d, w) -> {
@@ -414,7 +414,7 @@ public class MilliyProActivity extends BaseFragment {
             });
             showDialog(b.create());
         });
-        action(LocaleController.getString(R.string.MilliyThemeEditor), "", () -> presentFragment(new org.telegram.ui.ThemeActivity(org.telegram.ui.ThemeActivity.THEME_TYPE_BASIC)));
+        action(LocaleController.getString(R.string.MilliyThemeEditor), R.string.MilliyThemeEditorInfo, "", () -> presentFragment(new org.telegram.ui.ThemeActivity(org.telegram.ui.ThemeActivity.THEME_TYPE_BASIC)));
         customCheck(LocaleController.getString(R.string.MilliyLite), LocaleController.getString(R.string.MilliyLiteInfo), MilliyPro::lite, MilliyPro::setLite);
         info(R.string.MilliyViewHint);
     }
@@ -423,8 +423,8 @@ public class MilliyProActivity extends BaseFragment {
         // Chatlar: tezkor panel, kategoriyalar, yuklab olish menejeri
         header(R.string.MilliyChatsHeader);
         check(R.string.MilliyQuickBar, R.string.MilliyQuickBarInfo, "quick_bar", false, null);
-        action(LocaleController.getString(R.string.MilliyCategories), String.valueOf(MilliyAdminFolders.categories(currentAccount).size()), this::manageCategories);
-        action(LocaleController.getString(R.string.MilliyDlManager), "", () -> MilliyDownloads.open(this));
+        action(LocaleController.getString(R.string.MilliyCategories), R.string.MilliyCategoriesInfo, String.valueOf(MilliyAdminFolders.categories(currentAccount).size()), this::manageCategories);
+        action(LocaleController.getString(R.string.MilliyDlManager), R.string.MilliyDlManagerInfo, "", () -> MilliyDownloads.open(this));
         info(R.string.MilliyChatsHint);
     }
 
@@ -440,10 +440,10 @@ public class MilliyProActivity extends BaseFragment {
     private void buildVoice() {
         // Ovoz va tarjima
         header(R.string.MilliyDictation);
-        action(LocaleController.getString(R.string.MilliyDictationLang), MilliyDictation.languageName(), () -> MilliyDictation.chooseLanguage(this, this::build));
+        action(LocaleController.getString(R.string.MilliyDictationLang), R.string.MilliyDictationLangInfo, MilliyDictation.languageName(), () -> MilliyDictation.chooseLanguage(this, this::build));
         String[] fx = {LocaleController.getString(R.string.MilliyOff), LocaleController.getString(R.string.MilliyFxChild), LocaleController.getString(R.string.MilliyFxDeep),
                 LocaleController.getString(R.string.MilliyFxRobot), LocaleController.getString(R.string.MilliyFxEcho)};
-        action(LocaleController.getString(R.string.MilliyVoiceFx), fx[Math.min(fx.length - 1, MilliyVoiceFx.effect())], () -> {
+        action(LocaleController.getString(R.string.MilliyVoiceFx), R.string.MilliyVoiceFxInfo, fx[Math.min(fx.length - 1, MilliyVoiceFx.effect())], () -> {
             AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
             b.setTitle(LocaleController.getString(R.string.MilliyVoiceFx));
             b.setItems(fx, (d, w) -> {
@@ -465,16 +465,16 @@ public class MilliyProActivity extends BaseFragment {
         // Kontaktlar
         header(R.string.MilliyContactsHeader);
         check(R.string.MilliyContactLogTitle, R.string.MilliyContactLogInfo, "contact_log", true, null);
-        action(LocaleController.getString(R.string.MilliyContactLog), "", () -> presentFragment(new MilliyContacts.LogActivity()));
-        action(LocaleController.getString(R.string.MilliySpecialList), String.valueOf(MilliyPro.getSet(currentAccount, "special").size()), null);
+        action(LocaleController.getString(R.string.MilliyContactLog), R.string.MilliyContactLogOpenInfo, "", () -> presentFragment(new MilliyContacts.LogActivity()));
+        action(LocaleController.getString(R.string.MilliySpecialList), R.string.MilliySpecialListInfo, String.valueOf(MilliyPro.getSet(currentAccount, "special").size()), null);
         info(R.string.MilliyContactsHint);
     }
 
     private void buildBackup() {
         // Zaxira
         header(R.string.MilliyBackup);
-        action(LocaleController.getString(R.string.MilliyBackupExport), null, () -> MilliyBackup.export(this));
-        action(LocaleController.getString(R.string.MilliyBackupRestore), null, () -> MilliyBackup.pick(this));
+        action(LocaleController.getString(R.string.MilliyBackupExport), R.string.MilliyBackupExportInfo, null, () -> MilliyBackup.export(this));
+        action(LocaleController.getString(R.string.MilliyBackupRestore), R.string.MilliyBackupRestoreInfo, null, () -> MilliyBackup.pick(this));
         info(R.string.MilliyBackupHint);
     }
 
@@ -484,10 +484,10 @@ public class MilliyProActivity extends BaseFragment {
         action(LocaleController.getString(MilliyLock.hasPin(MilliyLock.LOCK) ? R.string.MilliyLockPinChange : R.string.MilliyLockPinSet), null,
                 () -> MilliyLock.setupPin(this, MilliyLock.LOCK, this::build));
         int locked = MilliyPro.getSet(currentAccount, "locked").size();
-        action(LocaleController.getString(R.string.MilliyLockedChats), String.valueOf(locked), null);
-        action(LocaleController.getString(R.string.MilliyVault), null, () -> MilliyLock.openVault(this));
-        check(R.string.MilliyPinDigits, 0, "pin_digits", true, null);
-        check(R.string.MilliyFingerprint, 0, "lock_fingerprint", true, null);
+        action(LocaleController.getString(R.string.MilliyLockedChats), R.string.MilliyLockedChatsInfo, String.valueOf(locked), null);
+        action(LocaleController.getString(R.string.MilliyVault), R.string.MilliyVaultInfo, null, () -> MilliyLock.openVault(this));
+        check(R.string.MilliyPinDigits, R.string.MilliyPinDigitsInfo, "pin_digits", true, null);
+        check(R.string.MilliyFingerprint, R.string.MilliyFingerprintInfo, "lock_fingerprint", true, null);
         info(R.string.MilliyLockHint);
     }
 
@@ -499,7 +499,7 @@ public class MilliyProActivity extends BaseFragment {
             build();
         });
         if (MilliyPro.strangers()) {
-            action(LocaleController.getString(R.string.MilliyStrangersTitle), String.valueOf(MilliyPro.strangerDialogs(currentAccount).size()),
+            action(LocaleController.getString(R.string.MilliyStrangersTitle), R.string.MilliyStrangersTitleInfo, String.valueOf(MilliyPro.strangerDialogs(currentAccount).size()),
                     () -> presentFragment(new MilliyChatsActivity(MilliyChatsActivity.STRANGERS)));
         }
         info(R.string.MilliyStrangersHint);
@@ -518,7 +518,7 @@ public class MilliyProActivity extends BaseFragment {
 
     private void buildAdmins() {
         header(R.string.MilliyForAdmins);
-        action(LocaleController.getString(R.string.SettingsFolders), "",
+        action(LocaleController.getString(R.string.SettingsFolders), R.string.MilliyFoldersOpenInfo, "",
                 () -> presentFragment(new org.telegram.ui.FiltersSetupActivity()));
         info(R.string.MilliyAdminsHint);
     }
@@ -526,11 +526,11 @@ public class MilliyProActivity extends BaseFragment {
     private void buildMedia() {
         // Media va trafik
         header(R.string.MilliyMedia);
-        action(LocaleController.getString(R.string.MilliyAutoDl), LocaleController.getString(MilliyTools.autoDownloadOn(currentAccount) ? R.string.MilliyOn : R.string.MilliyOff), () -> {
+        action(LocaleController.getString(R.string.MilliyAutoDl), R.string.MilliyAutoDlInfo, LocaleController.getString(MilliyTools.autoDownloadOn(currentAccount) ? R.string.MilliyOn : R.string.MilliyOff), () -> {
             MilliyTools.toggleAutoDownload(this);
             build();
         });
-        check(R.string.MilliyRoundBack, 0, "round_back", false, null);
+        check(R.string.MilliyRoundBack, R.string.MilliyRoundBackInfo, "round_back", false, null);
         info(R.string.MilliyMediaHint);
     }
 
@@ -539,9 +539,9 @@ public class MilliyProActivity extends BaseFragment {
         header(R.string.MilliyAutoReply);
         check(R.string.MilliyAutoReply, R.string.MilliyAutoReplyInfo, "auto_reply", false, null);
         String text = MilliyAutoReply.text();
-        action(LocaleController.getString(R.string.MilliyAutoReplyText), text.isEmpty() ? LocaleController.getString(R.string.MilliyNotSet) : (text.length() > 24 ? text.substring(0, 24) + "…" : text), this::editAutoReply);
+        action(LocaleController.getString(R.string.MilliyAutoReplyText), R.string.MilliyAutoReplyTextInfo, text.isEmpty() ? LocaleController.getString(R.string.MilliyNotSet) : (text.length() > 24 ? text.substring(0, 24) + "…" : text), this::editAutoReply);
         int[] hours = {1, 3, 6, 12, 24};
-        action(LocaleController.getString(R.string.MilliyAutoReplyEvery), LocaleController.formatString(R.string.MilliyHoursN, MilliyAutoReply.hours()), () -> {
+        action(LocaleController.getString(R.string.MilliyAutoReplyEvery), R.string.MilliyAutoReplyEveryInfo, LocaleController.formatString(R.string.MilliyHoursN, MilliyAutoReply.hours()), () -> {
             CharSequence[] items = new CharSequence[hours.length];
             for (int i = 0; i < hours.length; i++) {
                 items[i] = LocaleController.formatString(R.string.MilliyHoursN, hours[i]);
@@ -560,10 +560,10 @@ public class MilliyProActivity extends BaseFragment {
     private void buildOther() {
         // Boshqa
         header(R.string.MilliyOther);
-        check(R.string.MilliyShowId, 0, "show_id", true, null);
-        action(LocaleController.getString(R.string.MilliyApkShield), LocaleController.getString(R.string.MilliyOn), null);
-        action(LocaleController.getString(R.string.MilliySecretCodes), ".heart · .typer", null);
-        action(LocaleController.getString(R.string.MilliyCopySettingsLink), "tg://settings/milliy", () -> {
+        check(R.string.MilliyShowId, R.string.MilliyShowIdInfo, "show_id", true, null);
+        action(LocaleController.getString(R.string.MilliyApkShield), R.string.MilliyApkShieldInfo, LocaleController.getString(R.string.MilliyOn), null);
+        action(LocaleController.getString(R.string.MilliySecretCodes), R.string.MilliySecretCodesInfo, ".heart · .typer", null);
+        action(LocaleController.getString(R.string.MilliyCopySettingsLink), R.string.MilliyCopySettingsLinkInfo, "tg://settings/milliy", () -> {
             org.telegram.messenger.AndroidUtilities.addToClipboard("tg://settings/milliy");
             org.telegram.ui.Components.BulletinFactory.of(this).createCopyLinkBulletin().show();
         });
@@ -689,12 +689,18 @@ public class MilliyProActivity extends BaseFragment {
     }
 
     private void action(String title, String value, Runnable click) {
-        MilliyRow c = newRow(title).setTexts(title, null).setValue(value, click != null);
+        action(title, 0, value, click);
+    }
+
+    /** Qiymatli qator + ostida izoh (nima qilishi tushunarli bo'lsin). */
+    private void action(String title, int subtitle, String value, Runnable click) {
+        String sub = subtitle != 0 ? LocaleController.getString(subtitle) : null;
+        MilliyRow c = newRow(title).setTexts(title, sub).setValue(value, click != null);
         if (click != null) {
             c.setOnClickListener(v -> click.run());
         } else {
             c.setBackground(null);
         }
-        addRow(c, title);
+        addRow(c, title + (sub != null ? " " + sub : ""));
     }
 }

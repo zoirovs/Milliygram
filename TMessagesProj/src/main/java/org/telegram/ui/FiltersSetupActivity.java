@@ -532,6 +532,9 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             if (info.length() == 0) {
                 info.append(LocaleController.getString(R.string.FilterNoChats));
             }
+            if (!filter.isDefault() && org.telegram.milliy.MilliyFolders.isHidden(currentAccount, filter.id)) { // Milliygram: tablarda ko'rinmaydi
+                info.insert(0, LocaleController.getString(org.telegram.milliy.MilliyFolders.isReplacedByStd(currentAccount, filter) ? R.string.MilliyFolderReplacedMark : R.string.MilliyFolderHiddenMark) + " · ");
+            }
 
             String name = filter.name;
             if (filter.isDefault()) {
@@ -656,6 +659,13 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         ArrayList<TLRPC.TL_dialogFilterSuggested> suggestedFilters = getMessagesController().suggestedFilters;
         ArrayList<MessagesController.DialogFilter> dialogFilters = org.telegram.milliy.MilliyAdminFolders.real(getMessagesController().getDialogFilters());
         items.add(ItemInner.asHint());
+        final boolean milliyStd = org.telegram.milliy.MilliyFolders.isStrict(currentAccount);
+        // Milliygram: «Standart jildlar» — eng tepada, ko'zga tashlansin
+        items.add(ItemInner.asHeader(LocaleController.getString(R.string.MilliyFoldersStdHeader)));
+        ItemInner strictItem = ItemInner.asMilliy(-2);
+        strictItem.count = milliyStd ? 1 : 0;
+        items.add(strictItem);
+        items.add(ItemInner.asShadow(LocaleController.getString(milliyStd ? R.string.MilliyFoldersStrictInfo : R.string.MilliyFoldersStrictOffInfo)));
         if (!suggestedFilters.isEmpty() && dialogFilters.size() < 10) {
             int start = items.size();
             items.add(ItemInner.asHeader(LocaleController.getString(R.string.FilterRecommended)));
@@ -667,7 +677,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         }
         if (!dialogFilters.isEmpty()) {
             filtersSectionStart = items.size();
-            items.add(ItemInner.asHeader(LocaleController.getString(R.string.Filters)));
+            items.add(ItemInner.asHeader(LocaleController.getString(milliyStd ? R.string.MilliyMyFolders : R.string.Filters)));
             filtersStartPosition = items.size();
             for (int i = 0; i < dialogFilters.size(); ++i) {
                 items.add(ItemInner.asFilter(dialogFilters.get(i)));
@@ -684,7 +694,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         if (dialogFilters.size() < getMessagesController().dialogFiltersLimitPremium) {
             items.add(ItemInner.asButton(LocaleController.getString(R.string.CreateNewFilter)));
         }
-        items.add(ItemInner.asShadow(null));
+        items.add(ItemInner.asShadow(LocaleController.getString(milliyStd ? R.string.MilliyMyFoldersInfo : R.string.MilliyMyFoldersOffInfo)));
 
         // Milliygram jildlari (virtual): Tanlanganlar, Admin guruhlar, Admin kanallar + yashirin jildlar
         items.add(ItemInner.asHeader(LocaleController.getString(R.string.MilliyFoldersSection)));
@@ -695,10 +705,6 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         hiddenItem.count = org.telegram.milliy.MilliyFolders.hiddenFolders(currentAccount).size();
         items.add(hiddenItem);
         items.add(ItemInner.asShadow(LocaleController.getString(R.string.MilliyFoldersSectionInfo)));
-        ItemInner strictItem = ItemInner.asMilliy(-2);
-        strictItem.count = org.telegram.milliy.MilliyFolders.isStrict(currentAccount) ? 1 : 0;
-        items.add(strictItem);
-        items.add(ItemInner.asShadow(LocaleController.getString(R.string.MilliyFoldersStrictInfo)));
 
         folderTagsPosition = items.size();
         showTagsRow = items.size();

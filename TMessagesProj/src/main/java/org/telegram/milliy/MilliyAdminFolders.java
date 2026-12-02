@@ -29,6 +29,17 @@ public class MilliyAdminFolders {
     /** Foydalanuvchi kategoriyalari: tur = CATEGORY_BASE + kategoriya raqami, jild id = CATEGORY_ID_BASE + raqam. */
     public static final int CATEGORY_BASE = 100;
     private static final int CATEGORY_ID_BASE = 400;
+    /** Standart jildlar (Shaxsiy, Guruhlar, Kanallar, Botlar): tur = STD_BASE + 0..3, jild id = STD_ID_BASE + 0..3.
+     *  Server jildi emas — limitga kirmaydi, tartibi doim bir xil, «Standart jildlar» yoqiq bo'lsa ko'rinadi. */
+    public static final int STD_BASE = 50, STD_COUNT = 4;
+    private static final int STD_ID_BASE = 900;
+    public static final int[] STD_NAMES = {R.string.MilliyFolderPrivate, R.string.MilliyFolderGroups, R.string.MilliyFolderChannels, R.string.MilliyFolderBots};
+    public static final int[] STD_ICONS = {R.drawable.msg_folders_private, R.drawable.msg_folders_groups, R.drawable.msg_folders_channels, R.drawable.msg_folders_bots};
+
+    /** Standart jild turi (0..3) yoki -1. */
+    public static int stdType(MessagesController.DialogFilter f) {
+        return f != null && f.milliyAdmin >= STD_BASE && f.milliyAdmin < STD_BASE + STD_COUNT ? f.milliyAdmin - STD_BASE : -1;
+    }
     public static final int[] NAMES = {R.string.MilliyAdminGroups, R.string.MilliyAdminChannels, R.string.MilliyFavorites, R.string.MilliySupergroups};
     public static final int[] ICONS = {R.drawable.msg_folders_groups, R.drawable.msg_folders_channels, R.drawable.msg_fave, R.drawable.msg_groups};
     private static final String KEY_FAV = "milliy_favorites";
@@ -62,6 +73,13 @@ public class MilliyAdminFolders {
 
     /** Jildlar ro'yxati (qayta) yuklanganda chaqiriladi — UI oqimida. */
     public static void inject(MessagesController mc) {
+        int account = 0;
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (UserConfig.getInstance(a).isClientActivated() && MessagesController.getInstance(a) == mc) {
+                account = a;
+                break;
+            }
+        }
         for (int i = mc.dialogFilters.size() - 1; i >= 0; i--) {
             MessagesController.DialogFilter f = mc.dialogFilters.get(i);
             if (isVirtual(f)) {
@@ -85,14 +103,21 @@ public class MilliyAdminFolders {
             mc.dialogFilters.add(f);
             mc.dialogFiltersById.put(id, f);
         }
-        // Kategoriyalar (bo'sh bo'lmaganlari)
-        int account = 0;
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated() && MessagesController.getInstance(a) == mc) {
-                account = a;
-                break;
+        // Standart jildlar — ro'yxat oxiriga qo'shiladi (sozlamalardagi tartiblash indekslari buzilmasin),
+        // tablarda esa MilliyFolders.tabOrder ularni «Barcha»dan keyin qo'yadi.
+        if (MilliyFolders.isStrict(account) && !MilliyLogin.isBot(account)) {
+            for (int t = 0; t < STD_COUNT; t++) {
+                MessagesController.DialogFilter f = new MessagesController.DialogFilter();
+                f.id = STD_ID_BASE + t;
+                f.milliyAdmin = STD_BASE + t;
+                f.name = LocaleController.getString(STD_NAMES[t]);
+                f.color = -1;
+                f.order = 90000 + t;
+                mc.dialogFilters.add(f);
+                mc.dialogFiltersById.put(f.id, f);
             }
         }
+        // Kategoriyalar (bo'sh bo'lmaganlari)
         for (Category c : categories(account)) {
             int id = CATEGORY_ID_BASE + c.id;
             if (c.chats.isEmpty() || mc.dialogFiltersById.get(id) != null) {
@@ -126,6 +151,9 @@ public class MilliyAdminFolders {
             Category c = category(account, type - CATEGORY_BASE);
             return c != null && c.chats.contains(dialogId);
         }
+        if (type >= STD_BASE && type < STD_BASE + STD_COUNT) {
+            return matchesStd(account, type - STD_BASE, dialogId);
+        }
         if (dialogId >= 0) {
             return false;
         }
@@ -144,6 +172,30 @@ public class MilliyAdminFolders {
                 return ChatObject.isMegagroup(chat);
         }
         return false;
+    }
+
+    private static boolean matchesStd(int account, int t, long dialogId) {
+        MessagesController mc = MessagesController.getInstance(account);
+        TLRPC.Dialog d = mc.dialogs_dict.get(dialogId);
+        if (d != null && d.folder_id != 0) {
+            return false; // arxivdagilar standart jildlarda ko'rinmaydi
+        }
+        if (org.telegram.messenger.DialogObject.isEncryptedDialog(dialogId)) {
+            return t == 0;
+        }
+        if (dialogId > 0) {
+            TLRPC.User user = mc.getUser(dialogId);
+            boolean bot = user != null && user.bot;
+            return t == 0 ? !bot : t == 3 && bot;
+        }
+        if (t != 1 && t != 2) {
+            return false;
+        }
+        TLRPC.Chat chat = mc.getChat(-dialogId);
+        if (chat == null || ChatObject.isNotInChat(chat)) {
+            return false;
+        }
+        return ChatObject.isChannelAndNotMegaGroup(chat) ? t == 2 : t == 1;
     }
 
     // ---------- Tanlanganlar ----------

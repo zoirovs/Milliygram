@@ -3756,7 +3756,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             .addIf(!defaultTab, R.drawable.msg_customize, LocaleController.getString(R.string.MilliyFolderIcon), () -> {
                                 org.telegram.milliy.MilliyFolders.chooseIcon(DialogsActivity.this, dialogFilter);
                             })
-                            .addIf(!defaultTab, R.drawable.msg_archive_hide, LocaleController.getString(R.string.MilliyFolderHide), () -> {
+                            .addIf(!defaultTab && dialogFilter.milliyAdmin < 0, R.drawable.msg_archive_hide, LocaleController.getString(R.string.MilliyFolderHide), () -> {
                                 org.telegram.milliy.MilliyFolders.hide(currentAccount, dialogFilter.id);
                                 BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.MilliyFolderHidden)).show();
                             })

@@ -20,24 +20,18 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
-import org.telegram.messenger.support.LongSparseIntArray;
 import org.telegram.ui.ActionBar.BaseFragment;
-import org.telegram.ui.FilterCreateActivity;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Plus uslubidagi jildlar: Barcha | Shaxsiy | Guruhlar | Kanallar | Botlar — birinchi kirishda yaratiladi.
- * Tablarda faqat ikonka (nomi Sozlamalar → Chat jildlari'da ko'rinadi); tartibni foydalanuvchi o'sha yerda o'zgartiradi.
- * Har bir akkauntda bir marta yaratiladi; foydalanuvchi o'chirsa — qayta yaratilmaydi.
- * Milliygram o'rnatilgunga qadar boshqa klientlarda yaratilgan papkalar faqat bu ilovada yashiriladi (serverda qoladi);
- * foydalanuvchi ularni «Jildlar» bo'limidan tahrirlab saqlasa, yana ko'rinadi. Keyin yaratilganlari oxirida chiqadi.
+ * Jildlar: «Standart jildlar» yoqiq bo'lsa tablar boshida doim Barcha | Shaxsiy | Guruhlar | Kanallar | Botlar
+ * (telefondagi virtual jildlar, MilliyAdminFolders.STD_*), keyin foydalanuvchining o'z jildlari.
+ * Tablarda faqat ikonka (nomi Sozlamalar → Chat jildlari'da ko'rinadi).
  */
 public class MilliyFolders {
-
-    private static final String KEY_DONE = "milliy_folders_done";
 
     private static final int[] FLAGS = {
             MessagesController.DIALOG_FILTER_FLAG_CONTACTS | MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS,
@@ -73,6 +67,10 @@ public class MilliyFolders {
         int c = customIcon(account, f.id);
         if (c >= 0 && c < ICON_CHOICES.length) {
             return ICON_CHOICES[c];
+        }
+        int st = MilliyAdminFolders.stdType(f);
+        if (st >= 0) {
+            return MilliyAdminFolders.STD_ICONS[st];
         }
         int t = milliyType(f);
         if (t >= 0) {
@@ -112,10 +110,10 @@ public class MilliyFolders {
         fragment.showDialog(b.create());
     }
 
-    // Qat'iy rejim (standart yoqiq): tablarda faqat «Barcha» + har turdan BITTA Milliygram jildi (Shaxsiy/Guruhlar/
-    // Kanallar/Botlar) + Milliygram virtual jildlari. Serverdagi boshqa jildlar (boshqa klientlar, eski o'rnatishlar,
-    // takrorlanganlar) ko'rinmaydi. Foydalanuvchi o'zi shu ilovada yaratgan/tahrirlagan yoki «Yashirin jildlar»dan
-    // ochgan jildi ruxsat ro'yxatiga tushadi. Qat'iy rejim o'chirilsa — hamma jild ko'rinadi (qo'lda yashirilganlardan tashqari).
+    // «Standart jildlar» (yoqiq): tablar boshida doim Barcha · Shaxsiy · Guruhlar · Kanallar · Botlar (telefondagi virtual
+    // jildlar — MilliyAdminFolders.STD_*, serverga yozilmaydi, limitga kirmaydi). Ulardan keyin foydalanuvchining o'z jildlari:
+    // shu ilovada yaratgan/tahrirlagan yoki «Yashirin jildlar»dan ochganlari. Boshqa klientlardan qolgan va eski versiyalar
+    // serverda yaratgan Shaxsiy/Guruhlar/... nusxalari yashiriladi. O'chirilsa — oddiy Telegram kabi: faqat serverdagi jildlar.
     private static final String KEY_STRICT = "milliy_folders_strict";
     private static final String KEY_ALLOWED = "milliy_folders_allowed";
     private static final String KEY_USER_HIDDEN = "milliy_folders_user_hidden";
@@ -126,7 +124,7 @@ public class MilliyFolders {
 
     public static void setStrict(int account, boolean on) {
         MessagesController.getMainSettings(account).edit().putBoolean(KEY_STRICT, on).apply();
-        notifyChanged(account);
+        MilliyAdminFolders.apply(account); // standart (virtual) jildlarni qo'shadi/olib tashlaydi
     }
 
     private static Set<String> set(int account, String key) {
@@ -158,22 +156,13 @@ public class MilliyFolders {
         if (set(account, KEY_USER_HIDDEN).contains(id)) {
             return false;
         }
-        if (!isStrict(account) || set(account, KEY_ALLOWED).contains(id)) {
+        if (!isStrict(account)) {
             return true;
         }
-        final int t = milliyType(f);
-        if (t < 0) {
-            return false;
+        if (isReplacedByStd(account, f)) {
+            return false; // standart jildning serverdagi nusxasi — o'rnida virtual standart jild turadi
         }
-        for (MessagesController.DialogFilter o : filters) { // shu turdagi birinchi jild — asosiy, qolganlari takror
-            if (o != f && milliyType(o) == t && !set(account, KEY_USER_HIDDEN).contains(String.valueOf(o.id))) {
-                return false;
-            }
-            if (o == f) {
-                return true;
-            }
-        }
-        return true;
+        return set(account, KEY_ALLOWED).contains(id);
     }
 
     /** Jildni faqat shu ilovada yashirish (serverda qoladi). */
@@ -216,8 +205,23 @@ public class MilliyFolders {
     /** Tablar tartibi (getDialogFilters() indekslari): foydalanuvchi belgilagan tartibda, ko'rinmaydiganlari tashlanadi. */
     public static ArrayList<Integer> tabOrder(int account, ArrayList<MessagesController.DialogFilter> filters) {
         ArrayList<Integer> order = new ArrayList<>();
+        if (isStrict(account)) { // Barcha · Shaxsiy · Guruhlar · Kanallar · Botlar — doim boshida, shu tartibda
+            for (int a = 0; a < filters.size(); a++) {
+                if (filters.get(a).isDefault()) {
+                    order.add(a);
+                }
+            }
+            for (int t = 0; t < MilliyAdminFolders.STD_COUNT; t++) {
+                for (int a = 0; a < filters.size(); a++) {
+                    if (MilliyAdminFolders.stdType(filters.get(a)) == t) {
+                        order.add(a);
+                        break;
+                    }
+                }
+            }
+        }
         for (int a = 0; a < filters.size(); a++) {
-            if (isVisible(account, filters.get(a), filters)) {
+            if (!order.contains(a) && MilliyAdminFolders.stdType(filters.get(a)) < 0 && isVisible(account, filters.get(a), filters)) {
                 order.add(a);
             }
         }
@@ -245,12 +249,25 @@ public class MilliyFolders {
     public static ArrayList<MessagesController.DialogFilter> hiddenFolders(int account) {
         ArrayList<MessagesController.DialogFilter> out = new ArrayList<>();
         for (MessagesController.DialogFilter f : MessagesController.getInstance(account).getDialogFilters()) {
-            if (!f.isDefault() && !isVisible(account, f)) {
+            if (!f.isDefault() && !isVisible(account, f) && !isReplacedByStd(account, f)) {
                 out.add(f);
             }
         }
         return out;
     }
+
+    /** «Standart jildlar» yoqiq bo'lsa, serverdagi Shaxsiy/Guruhlar/Kanallar/Botlar nusxasi o'rnida virtual standart jild turadi. */
+    public static boolean isReplacedByStd(int account, MessagesController.DialogFilter f) {
+        if (!isStrict(account) || milliyType(f) < 0) {
+            return false;
+        }
+        // eski versiyalar yaratgan (nomi standart) yoki shu ilovada ochilmagan nusxa; o'zi atayin yaratgani ko'rinaveradi
+        return !set(account, KEY_ALLOWED).contains(String.valueOf(f.id)) || f.name != null && STD_NAMES.contains(f.name.trim().toLowerCase());
+    }
+
+    private static final Set<String> STD_NAMES = new HashSet<>(java.util.Arrays.asList(
+            "shaxsiy", "şaxsiy", "шахсий", "guruhlar", "гуруҳлар", "kanallar", "каналлар", "botlar", "ботлар",
+            "personal", "private", "groups", "channels", "bots"));
 
     /** Yashirin jildlar ro'yxati: bosilgani qayta ko'rsatiladi. */
     public static void showHiddenFolders(BaseFragment fragment, Runnable onChange) {
@@ -319,60 +336,19 @@ public class MilliyFolders {
             drawable.draw(canvas);
         }
     }
-    private static final HashSet<Integer> running = new HashSet<>();
-
+    /** Eski versiyalar standart jildlarni serverda yaratardi; endi ular telefondagi virtual jild — serverga hech narsa yozilmaydi.
+     *  Jildlar ro'yxati yuklangach standart jildlar bor-yo'qligini tekshiradi (masalan, akkaunt yangi ulanganda). */
     public static void ensure(BaseFragment fragment) {
         final int account = fragment.getCurrentAccount();
-        final SharedPreferences prefs = MessagesController.getMainSettings(account);
         final MessagesController mc = MessagesController.getInstance(account);
-        // Yangi akkauntda avval telefondagi (bo'sh) ro'yxat yuklanadi, serverdagi jildlar keyin keladi —
-        // shuning uchun server javobini (filtersLoaded) kutamiz, aks holda eski jildlar yashirilmay qoladi.
-        if (!mc.dialogFiltersLoaded || !org.telegram.messenger.UserConfig.getInstance(account).filtersLoaded || running.contains(account) || MilliyLogin.isBot(account)) {
+        if (!mc.dialogFiltersLoaded || !isStrict(account) || MilliyLogin.isBot(account)) {
             return;
         }
-        if (prefs.getBoolean(KEY_DONE, false)) {
-            return;
-        }
-        final int[] flags = FLAGS;
-        final int[] names = {R.string.MilliyFolderPrivate, R.string.MilliyFolderGroups, R.string.MilliyFolderChannels, R.string.MilliyFolderBots};
-
-        ArrayList<Integer> todo = new ArrayList<>();
-        for (int i = 0; i < flags.length; i++) {
-            boolean exists = false;
-            for (MessagesController.DialogFilter f : mc.getDialogFilters()) {
-                if ((f.flags & MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) == flags[i] && f.alwaysShow.isEmpty() && f.neverShow.isEmpty()) {
-                    exists = true;
-                    break;
-                }
-            }
-            if (!exists) {
-                todo.add(i);
+        for (MessagesController.DialogFilter f : mc.getDialogFilters()) {
+            if (MilliyAdminFolders.stdType(f) >= 0) {
+                return;
             }
         }
-        prefs.edit().putBoolean(KEY_DONE, true).apply();
-        if (todo.isEmpty()) {
-            return;
-        }
-        running.add(account);
-        createNext(fragment, mc, todo, 0, flags, names, account);
-    }
-
-    private static void createNext(BaseFragment fragment, MessagesController mc, ArrayList<Integer> todo, int index, int[] flags, int[] names, int account) {
-        if (index >= todo.size() || fragment.getParentActivity() == null) {
-            running.remove(account);
-            return;
-        }
-        final int i = todo.get(index);
-        MessagesController.DialogFilter filter = new MessagesController.DialogFilter();
-        filter.id = 2;
-        while (mc.dialogFiltersById.get(filter.id) != null) {
-            filter.id++;
-        }
-        filter.name = LocaleController.getString(names[i]);
-        filter.color = -1;
-        FilterCreateActivity.saveFilterToServer(filter, flags[i], filter.name, new ArrayList<>(), false, -1,
-                new ArrayList<>(), new ArrayList<>(), new LongSparseIntArray(), true, false, true, true, false, fragment,
-                null);
-        AndroidUtilities.runOnUIThread(() -> createNext(fragment, mc, todo, index + 1, flags, names, account), 700);
+        MilliyAdminFolders.apply(account);
     }
 }
