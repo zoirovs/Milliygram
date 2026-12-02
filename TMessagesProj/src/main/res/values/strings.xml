@@ -12263,4 +12263,5 @@
     <string name="MilliySupportGroup">Qo\'llab-quvvatlash guruhi</string>
     <string name="MilliySupportGroupInfo">Savol, taklif va xatolar haqida — @milliygram_chat</string>
     <string name="MilliyApkBigInfo">Fayl 20 MB dan katta. ZIRH uni Play Market bo\'yicha tekshiradi: ilova Play Marketda bo\'lsa, havolasini yuboradi — o\'sha yerdan o\'rnating.</string>
+    <string name="MilliyMyFoldersEmptyInfo">Hozircha o\'z jildingiz yo\'q. Yangi jild yarating, jild havolasi orqali qo\'shiling yoki pastdagi ro\'yxatdan qo\'shing — jild standart jildlardan keyin, oxiriga chiqadi.</string>
 </resources>

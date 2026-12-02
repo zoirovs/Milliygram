@@ -723,7 +723,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         if (dialogFilters.size() < getMessagesController().dialogFiltersLimitPremium) {
             items.add(ItemInner.asButton(LocaleController.getString(R.string.CreateNewFilter)));
         }
-        items.add(ItemInner.asShadow(LocaleController.getString(milliyStd ? R.string.MilliyMyFoldersInfo : R.string.MilliyMyFoldersOffInfo)));
+        items.add(ItemInner.asShadow(LocaleController.getString(!milliyStd ? R.string.MilliyMyFoldersOffInfo : dialogFilters.isEmpty() ? R.string.MilliyMyFoldersEmptyInfo : R.string.MilliyMyFoldersInfo)));
         if (!milliyOther.isEmpty()) {
             int start = items.size();
             items.add(ItemInner.asHeader(LocaleController.getString(R.string.MilliyOtherFolders)));
