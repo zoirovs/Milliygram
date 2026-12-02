@@ -195,10 +195,13 @@ public class MilliyProActivity extends BaseFragment {
             });
             addRow(ads, adsT + " " + LocaleController.getString(R.string.MilliyHideAdsInfo));
         }
-        action(LocaleController.getString(R.string.MilliyUiScript), R.string.MilliyUiScriptInfo, MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
+        // Chat jildlari, Hududim, Til — asosiy Sozlamalardan shu yerga ko'chirildi, eng tepada
+        action(LocaleController.getString(R.string.SettingsFolders), R.string.MilliyFoldersOpenInfo, "",
+                () -> presentFragment(new org.telegram.ui.FiltersSetupActivity()));
         String district = MilliyData.getDistrictName(currentAccount);
         action(LocaleController.getString(R.string.MilliyMyRegion), R.string.MilliyMyRegionInfo, district != null ? MilliyTranslit.ui(district) : LocaleController.getString(R.string.MilliyChooseRegion),
                 () -> MilliyRegionSheet.show(this, false));
+        action(LocaleController.getString(R.string.MilliyUiScript), R.string.MilliyUiScriptInfo, MilliyTranslit.uiScriptName(), () -> MilliyTranslit.chooseLanguage(this));
         if (!MilliyLogin.isBot(currentAccount)) { // bot akkauntda 2FA/seans so'rovlari ishlamaydi
             action(LocaleController.getString(R.string.MilliySecurity), R.string.MilliySecurityInfo, LocaleController.getString(R.string.MilliySecOpen), () -> presentFragment(new MilliySecurityActivity()));
         }
@@ -518,8 +521,6 @@ public class MilliyProActivity extends BaseFragment {
 
     private void buildAdmins() {
         header(R.string.MilliyForAdmins);
-        action(LocaleController.getString(R.string.SettingsFolders), R.string.MilliyFoldersOpenInfo, "",
-                () -> presentFragment(new org.telegram.ui.FiltersSetupActivity()));
         info(R.string.MilliyAdminsHint);
     }
 

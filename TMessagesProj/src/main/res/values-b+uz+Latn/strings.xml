@@ -10435,7 +10435,7 @@
     <string name="MilliyCatProfile">Holat va kontaktlar</string>
     <string name="MilliyCatHint">Bölimni bosing — içida şu mavzudagi sozlamalar. Kerakli sozlamani tepadagi qidiruvdan ham topiş mumkin.</string>
     <string name="MilliyFoldersStrict">Standart jildlarni körsatiş</string>
-    <string name="MilliyFoldersStrictInfo">Yoqiq bölsa, çatlar tepasida doim Barça · Şaxsiy · Guruhlar · Kanallar · Botlar turadi. Özingiz qöşgan jildlar ulardan keyin çiqadi. Standart jildlar şu telefonning özida tuziladi, Telegram jildlar limitiga kirmaydi. Arxivdagi çatlar ularda körinmaydi.</string>
+    <string name="MilliyFoldersStrictInfo">Yoqiq bölsa, çatlar tepasida faqat Barça · Şaxsiy · Guruhlar · Kanallar · Botlar turadi. Boşqa jildlar özingiz qöşgandagina, ulardan keyin çiqadi. Standart jildlar şu telefonning özida tuziladi, Telegram jildlar limitiga kirmaydi. Arxivdagi çatlar ularda körinmaydi.</string>
     <string name="MilliyFoldersSectionInfo">Tanlanganlar — çatni bosib turing → ⋮ → «Tanlanganlarga qöşiş». Admin guruhlar va kanallar — siz yaratgan yoki admin bölgan çatlar, avtomatik. Bu jildlar faqat şu telefonda. Tablarda jildlar ikonka bilan körinadi: ikonkani özgartiriş yoki jildni yaşiriş uçun jild yonidagi ⋮ tugmasini bosing.</string>
     <string name="MilliyFolderShow">Jildni körsatiş</string>
     <string name="MilliyFoldersSettingsInfo">Jildlar, ikonkalar, Tanlanganlar, admin jildlari</string>
@@ -10725,7 +10725,7 @@
     <string name="MilliyFoldersStdHeader">Standart jildlar</string>
     <string name="MilliyFoldersStrictOffInfo">Öçiq bölsa, standart jildlar yöq: jildlar oddiy Telegram\'dagidek işlaydi — pastda özingiz yaratasiz, tahrirlaysiz, öçirasiz va tartiblaysiz.</string>
     <string name="MilliyMyFolders">Mening jildlarim</string>
-    <string name="MilliyMyFoldersInfo">Bu jildlar tablarda standart jildlardan keyin çiqadi. «Yaşirin» deb belgilangani tablarda körinmaydi: körsatiş uçun yonidagi ⋮ → «Körsatiş». Tartibni özgartiriş uçun jildni bosib turib suring.</string>
+    <string name="MilliyMyFoldersInfo">Bu jildlarni siz Milliygramda qöşgansiz: tablarda standart jildlardan keyin, şu tartibda çiqadi. Tartibni özgartiriş uçun jildni bosib turib suring. Jild havolasi orqali qöşilgan jildlar ham şu yerga, oxiriga tuşadi.</string>
     <string name="MilliyMyFoldersOffInfo">Tablarda şu jildlar şu tartibda körinadi. Tartibni özgartiriş uçun jildni bosib turib suring.</string>
     <string name="MilliyFolderHiddenMark">Yaşirin</string>
     <string name="MilliyFolderReplacedMark">Standart jild örnida — yaşirin</string>
@@ -10763,4 +10763,10 @@
     <string name="MilliyStatusRowInfo">Hozirgi holatingiz — masalan «Işdaman» yoki «Yöldaman»</string>
     <string name="MilliyFoldersOpenInfo">Standart jildlar, öz jildlaringiz va admin jildlari</string>
     <string name="MilliyIdLabel">Telegram ID · nusxalaş uçun bosing</string>
+    <string name="MilliyOtherFolders">Akkauntdagi boşqa jildlar</string>
+    <string name="MilliyOtherFoldersInfo">Bu jildlar Telegram akkauntingizda bor (masalan, boşqa telefon yoki kompyuterda yaratilgan), lekin Milliygram tablarida yaşirin. «Qöşiş» bosilsa, jild standart jildlardan keyin, oxiriga qöşiladi. Boşqa qurilmalaringizda jildlar özgarmaydi.</string>
+    <string name="MilliyOtherFolderDesc">Tablarda yaşirin</string>
+    <string name="MilliySupportGroup">Qöllab-quvvatlaş guruhi</string>
+    <string name="MilliySupportGroupInfo">Savol, taklif va xatolar haqida — @milliygram_chat</string>
+    <string name="MilliyApkBigInfo">Fayl 20 MB dan katta. ZIRH uni Play Market böyiça tekşiradi: ilova Play Marketda bölsa, havolasini yuboradi — öşa yerdan örnating.</string>
 </resources>

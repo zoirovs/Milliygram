@@ -11578,7 +11578,7 @@
     <string name="MilliyCatProfile">Holat va kontaktlar</string>
     <string name="MilliyCatHint">Bo\'limni bosing — ichida shu mavzudagi sozlamalar. Kerakli sozlamani tepadagi qidiruvdan ham topish mumkin.</string>
     <string name="MilliyFoldersStrict">Standart jildlarni ko\'rsatish</string>
-    <string name="MilliyFoldersStrictInfo">Yoqiq bo\'lsa, chatlar tepasida doim Barcha · Shaxsiy · Guruhlar · Kanallar · Botlar turadi. O\'zingiz qo\'shgan jildlar ulardan keyin chiqadi. Standart jildlar shu telefonning o\'zida tuziladi, Telegram jildlar limitiga kirmaydi. Arxivdagi chatlar ularda ko\'rinmaydi.</string>
+    <string name="MilliyFoldersStrictInfo">Yoqiq bo\'lsa, chatlar tepasida faqat Barcha · Shaxsiy · Guruhlar · Kanallar · Botlar turadi. Boshqa jildlar o\'zingiz qo\'shgandagina, ulardan keyin chiqadi. Standart jildlar shu telefonning o\'zida tuziladi, Telegram jildlar limitiga kirmaydi. Arxivdagi chatlar ularda ko\'rinmaydi.</string>
     <string name="MilliyFoldersSectionInfo">Tanlanganlar — chatni bosib turing → ⋮ → «Tanlanganlarga qo\'shish». Admin guruhlar va kanallar — siz yaratgan yoki admin bo\'lgan chatlar, avtomatik. Bu jildlar faqat shu telefonda. Tablarda jildlar ikonka bilan ko\'rinadi: ikonkani o\'zgartirish yoki jildni yashirish uchun jild yonidagi ⋮ tugmasini bosing.</string>
     <string name="MilliyFolderShow">Jildni ko\'rsatish</string>
     <string name="MilliyFoldersSettingsInfo">Jildlar, ikonkalar, Tanlanganlar, admin jildlari</string>
@@ -12219,7 +12219,7 @@
     <string name="MilliyFoldersStdHeader">Standart jildlar</string>
     <string name="MilliyFoldersStrictOffInfo">O\'chiq bo\'lsa, standart jildlar yo\'q: jildlar oddiy Telegram\'dagidek ishlaydi — pastda o\'zingiz yaratasiz, tahrirlaysiz, o\'chirasiz va tartiblaysiz.</string>
     <string name="MilliyMyFolders">Mening jildlarim</string>
-    <string name="MilliyMyFoldersInfo">Bu jildlar tablarda standart jildlardan keyin chiqadi. «Yashirin» deb belgilangani tablarda ko\'rinmaydi: ko\'rsatish uchun yonidagi ⋮ → «Ko\'rsatish». Tartibni o\'zgartirish uchun jildni bosib turib suring.</string>
+    <string name="MilliyMyFoldersInfo">Bu jildlarni siz Milliygramda qo\'shgansiz: tablarda standart jildlardan keyin, shu tartibda chiqadi. Tartibni o\'zgartirish uchun jildni bosib turib suring. Jild havolasi orqali qo\'shilgan jildlar ham shu yerga, oxiriga tushadi.</string>
     <string name="MilliyMyFoldersOffInfo">Tablarda shu jildlar shu tartibda ko\'rinadi. Tartibni o\'zgartirish uchun jildni bosib turib suring.</string>
     <string name="MilliyFolderHiddenMark">Yashirin</string>
     <string name="MilliyFolderReplacedMark">Standart jild o\'rnida — yashirin</string>
@@ -12257,4 +12257,10 @@
     <string name="MilliyStatusRowInfo">Hozirgi holatingiz — masalan «Ishdaman» yoki «Yo\'ldaman»</string>
     <string name="MilliyFoldersOpenInfo">Standart jildlar, o\'z jildlaringiz va admin jildlari</string>
     <string name="MilliyIdLabel">Telegram ID · nusxalash uchun bosing</string>
+    <string name="MilliyOtherFolders">Akkauntdagi boshqa jildlar</string>
+    <string name="MilliyOtherFoldersInfo">Bu jildlar Telegram akkauntingizda bor (masalan, boshqa telefon yoki kompyuterda yaratilgan), lekin Milliygram tablarida yashirin. «Qo\'shish» bosilsa, jild standart jildlardan keyin, oxiriga qo\'shiladi. Boshqa qurilmalaringizda jildlar o\'zgarmaydi.</string>
+    <string name="MilliyOtherFolderDesc">Tablarda yashirin</string>
+    <string name="MilliySupportGroup">Qo\'llab-quvvatlash guruhi</string>
+    <string name="MilliySupportGroupInfo">Savol, taklif va xatolar haqida — @milliygram_chat</string>
+    <string name="MilliyApkBigInfo">Fayl 20 MB dan katta. ZIRH uni Play Market bo\'yicha tekshiradi: ilova Play Marketda bo\'lsa, havolasini yuboradi — o\'sha yerdan o\'rnating.</string>
 </resources>

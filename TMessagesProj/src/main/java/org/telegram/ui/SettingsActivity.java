@@ -810,23 +810,19 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        // Milliygram bo'limi: Hisoblardan keyin, Telegram sozlamalaridan oldin (ob-havo va valyuta — tepadagi panelda)
-        final String milliyDistrict = org.telegram.milliy.MilliyData.getDistrictName(currentAccount);
+        // Milliygram bo'limi: Hisoblardan keyin, Telegram sozlamalaridan oldin (ob-havo va valyuta — tepadagi panelda).
+        // Chat jildlari, Hududim va Til — «Milliygram sozlamalari» ichida, eng tepada.
         items.add(UItem.asHeader("Milliygram"));
         items.add(SettingCell.Factory.of(105, 0xFF7E57C2, 0xFF5E35B1, R.drawable.settings_features, getString(R.string.MilliyPro), getString(R.string.MilliyProSubtitle)));
-        items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.MilliyFoldersSettingsInfo))); // Telegram'ning «Chat jildlari» + Milliygram jildlari
-        items.add(SettingCell.Factory.of(103, 0xFFFFA726, 0xFFEF6C00, R.drawable.settings_milliy_region, getString(R.string.MilliyMyRegion), milliyDistrict != null ? org.telegram.milliy.MilliyTranslit.ui(milliyDistrict) : getString(R.string.MilliyChooseRegion)));
-        items.add(SettingCell.Factory.of(110, 0xFFEC407A, 0xFFD81B60, R.drawable.msg_translate, getString(R.string.MilliyUiScript), org.telegram.milliy.MilliyTranslit.uiScriptName())); // lotin ↔ kirill bir bosishda
-        items.add(SettingCell.Factory.of(106, 0xFF66BB6A, 0xFF43A047, R.drawable.msg_download, getString(R.string.MilliyDlManager), getString(R.string.MilliyDlManagerInfo)));
         final TLRPC.User milliyUser = UserConfig.getInstance(currentAccount).getCurrentUser();
         if (milliyUser == null || !milliyUser.bot) {
             items.add(SettingCell.Factory.of(108, 0xFF26A69A, 0xFF00897B, R.drawable.msg_bots, getString(R.string.MilliyBots), getString(R.string.MilliyBotsInfo)));
         }
-        items.add(SettingCell.Factory.of(107, 0xFF29B6F6, 0xFF0288D1, R.drawable.msg_search, getString(R.string.MilliyFinder), getString(R.string.MilliyFinderInfo)));
         // Bot akkauntda 2FA/seans so'rovlari ishlamaydi: ekran doim «Yuklanmoqda» va 0/6 ko'rsatardi
         if (milliyUser == null || !milliyUser.bot) {
             items.add(SettingCell.Factory.of(104, 0xFF26C281, 0xFF1E9E5A, R.drawable.settings_privacy, getString(R.string.MilliySecurity), getString(R.string.MilliySecuritySubtitle)));
         }
+        items.add(SettingCell.Factory.of(111, 0xFF42A5F5, 0xFF1E88E5, R.drawable.settings_ask, getString(R.string.MilliySupportGroup), getString(R.string.MilliySupportGroupInfo)));
         items.add(SettingCell.Factory.of(109, 0xFF78909C, 0xFF546E7A, R.drawable.msg_info, getString(R.string.MilliyAbout), getString(R.string.MilliyAboutInfo)));
         items.add(UItem.asShadow(null));
         final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
@@ -986,6 +982,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 105:
                 presentFragment(new org.telegram.milliy.MilliyProActivity());
+                break;
+            case 111: // Qo'llab-quvvatlash guruhi
+                getMessagesController().openByUserName("milliygram_chat", this, 1);
                 break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());

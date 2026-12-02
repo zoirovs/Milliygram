@@ -111,8 +111,9 @@ public class MilliyFolders {
     }
 
     // «Standart jildlar» (yoqiq): tablar boshida doim Barcha · Shaxsiy · Guruhlar · Kanallar · Botlar (telefondagi virtual
-    // jildlar — MilliyAdminFolders.STD_*, serverga yozilmaydi, limitga kirmaydi). Ulardan keyin foydalanuvchining o'z jildlari
-    // (qo'lda yashirganlaridan tashqari). Eski versiyalar yoki boshqa klientlar serverda yaratgan Shaxsiy/Guruhlar/... nusxalari yashiriladi. O'chirilsa — oddiy Telegram kabi: faqat serverdagi jildlar.
+    // jildlar — MilliyAdminFolders.STD_*, serverga yozilmaydi, limitga kirmaydi). Ulardan keyin faqat foydalanuvchi Milliygramda
+    // o'zi qo'shgan jildlar (KEY_ALLOWED). Akkauntdagi qolgan jildlar serverda qoladi, bu yerda yashirin («Akkauntdagi boshqa
+    // jildlar»dan qo'shiladi). Shaxsiy/Guruhlar/... nusxalari umuman chiqmaydi. O'chirilsa — oddiy Telegram kabi: hamma jildlar.
     private static final String KEY_STRICT = "milliy_folders_strict";
     private static final String KEY_ALLOWED = "milliy_folders_allowed";
     private static final String KEY_USER_HIDDEN = "milliy_folders_user_hidden";
@@ -158,7 +159,38 @@ public class MilliyFolders {
         if (!isStrict(account)) {
             return true;
         }
-        return !isReplacedByStd(account, f); // standart jildning serverdagi nusxasi yashirin, o'z jildlari ko'rinadi
+        // standart rejimda faqat foydalanuvchi Milliygramda o'zi qo'shgan jildlar (yaratgan, havola orqali qo'shilgan yoki
+        // «Akkauntdagi boshqa jildlar»dan qo'shgan) ko'rinadi; akkauntdagi eski va boshqa qurilmada yaratilgan jildlar yashirin
+        return set(account, KEY_ALLOWED).contains(id) && !isReplacedByStd(account, f);
+    }
+
+    /** «Akkauntdagi boshqa jildlar» → «Qo'shish»: jild ko'rinadi va tablarda oxiriga (standartlardan keyin) o'tadi. */
+    public static void addToTabs(int account, MessagesController.DialogFilter f) {
+        unhide(account, f.id);
+        MessagesController mc = MessagesController.getInstance(account);
+        ArrayList<MessagesController.DialogFilter> list = mc.dialogFilters;
+        int idx = list.indexOf(f), lastReal = -1;
+        for (int i = 0; i < list.size(); i++) {
+            if (!MilliyAdminFolders.isVirtual(list.get(i))) {
+                lastReal = i;
+            }
+        }
+        if (idx >= 0 && idx < lastReal) {
+            list.remove(idx);
+            list.add(lastReal, f);
+            org.telegram.tgnet.TLRPC.TL_messages_updateDialogFiltersOrder req = new org.telegram.tgnet.TLRPC.TL_messages_updateDialogFiltersOrder();
+            int o = 0;
+            for (MessagesController.DialogFilter x : list) {
+                if (!MilliyAdminFolders.isVirtual(x)) {
+                    x.order = o++;
+                    req.order.add(x.id);
+                }
+            }
+            MilliyAdminFolders.cleanOrder(account, req.order);
+            org.telegram.messenger.MessagesStorage.getInstance(account).saveDialogFiltersOrder();
+            org.telegram.tgnet.ConnectionsManager.getInstance(account).sendRequest(req, null);
+        }
+        notifyChanged(account);
     }
 
     /** Jildni faqat shu ilovada yashirish (serverda qoladi). */

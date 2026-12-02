@@ -99,7 +99,7 @@ public class MilliyShield {
 
     // ---------- APK ----------
 
-    /** ZIRH bot qabul qiladigan eng katta fayl (Bot API limiti). */
+    /** Bot API limiti: bundan kattasini ZIRH userbot orqali oladi va Play Market bo'yicha tekshiradi. */
     private static final long ZIRH_MAX_FILE = 20L * 1024 * 1024;
 
     public static boolean isApk(String fileName, String mime) {
@@ -242,12 +242,7 @@ public class MilliyShield {
         }
         final int account = m.currentAccount;
         final BaseFragment fragment = org.telegram.ui.LaunchActivity.getLastFragment();
-        if (m.getDocument().size > ZIRH_MAX_FILE) {
-            if (fragment != null) {
-                org.telegram.ui.Components.BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.MilliyApkTooBig)).show();
-            }
-            return;
-        }
+        final boolean big = m.getDocument().size > ZIRH_MAX_FILE; // katta APK'ni ZIRH Play Market bo'yicha tekshiradi (havola yuboradi)
         MessagesController.getInstance(account).getUserNameResolver().resolve(MilliyService.getZirhBotUsername(), peerId -> {
             if (peerId == null || peerId <= 0) {
                 if (fragment != null) {
@@ -272,6 +267,12 @@ public class MilliyShield {
             BaseFragment last = org.telegram.ui.LaunchActivity.getLastFragment();
             if (last != null) {
                 last.presentFragment(new org.telegram.ui.ChatActivity(args));
+                if (big) {
+                    BaseFragment top = org.telegram.ui.LaunchActivity.getLastFragment();
+                    if (top != null) {
+                        org.telegram.ui.Components.BulletinFactory.of(top).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.MilliyApkBigInfo)).show();
+                    }
+                }
             }
         });
     }
