@@ -357,6 +357,11 @@ public class MilliyData {
         joinDistrictChannels(account);
     }
 
+    /** Javobi kerak bo'lmagan so'rov (hisob uchun): keshga yozilmaydi. */
+    public static void hit(String pathWithQuery) {
+        Utilities.globalQueue.postRunnable(() -> fetch(api() + pathWithQuery, 10000));
+    }
+
     private static void reportJoined(String username) {
         Utilities.globalQueue.postRunnable(() -> fetch(api() + "channels/joined?u=" + enc(username) + "&d=" + MilliyStats.deviceId(), 10000));
     }

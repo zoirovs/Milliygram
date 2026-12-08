@@ -1,50 +1,25 @@
 package org.telegram.milliy;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.UserConfig;
-import org.telegram.tgnet.ConnectionsManager;
-import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.BaseFragment;
 
 /**
- * Milliygram: 2FA majburiy. Akkauntda ikki bosqichli parol bo'lmasa,
- * MilliyTwoFaRequiredActivity ochiladi va parol qo'yilmaguncha yopilmaydi.
- * 2FA tayyor bo'lgach — hudud tanlanmagan bo'lsa MilliyRegionSheet ochiladi.
+ * Milliygram: kirgandan keyingi tekshiruv.
+ * 08.12.2026 (foydalanuvchi qarori): 2FA endi MAJBURIY EMAS — «parol qo'ymaguncha yopilmaydi» oynasi
+ * (MilliyTwoFaRequiredActivity) ochilmaydi. Ikki bosqichli parol faqat Sozlamalar → «Xavfsizlik holati»da tavsiya qilinadi.
+ * Bu yerda faqat hudud tanlash oynasi chaqiriladi (avval 2FA'dan keyin ochilardi).
  */
 public class MilliyTwoFa {
 
-    private static final boolean[] verified = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
-    private static final boolean[] checking = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
-
     public static void check(BaseFragment fragment) {
         final int account = fragment.getCurrentAccount();
-        if (!UserConfig.getInstance(account).isClientActivated() || checking[account] || MilliyLogin.isBot(account)) {
-            return; // bot sifatida kirilgan akkauntda 2FA va hudud so'ralmaydi
+        if (!UserConfig.getInstance(account).isClientActivated() || MilliyLogin.isBot(account)) {
+            return; // bot sifatida kirilgan akkauntda hudud so'ralmaydi
         }
-        if (verified[account]) {
-            MilliyRegionSheet.checkRequired(fragment); // 2FA tayyor — endi hudud tanlash
-            return;
-        }
-        checking[account] = true;
-        ConnectionsManager.getInstance(account).sendRequest(new TL_account.getPassword(), (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-            checking[account] = false;
-            if (!(response instanceof TL_account.Password)) {
-                return; // tarmoq xatosi — keyingi onResume'da qayta tekshiriladi
-            }
-            TL_account.Password password = (TL_account.Password) response;
-            if (password.has_password) {
-                verified[account] = true;
-                MilliyRegionSheet.checkRequired(fragment);
-                return;
-            }
-            if (fragment.getParentLayout() == null || fragment.getParentLayout().getLastFragment() instanceof MilliyTwoFaRequiredActivity) {
-                return;
-            }
-            fragment.presentFragment(new MilliyTwoFaRequiredActivity(password));
-        }), ConnectionsManager.RequestFlagFailOnServerErrors);
+        MilliyRegionSheet.checkRequired(fragment);
     }
 
     static void markVerified(int account) {
-        verified[account] = true;
+        // eski MilliyTwoFaRequiredActivity bilan moslik uchun; endi hech narsa qilmaydi
     }
 }

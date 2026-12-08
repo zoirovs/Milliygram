@@ -31383,6 +31383,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (chatMode == MODE_DEFAULT && currentChat != null && org.telegram.milliy.MilliyBanned.blockOpen(this, currentChat)) {
+            return; // Milliygram: taqiqlangan kanal — ochilmaydi
+        }
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {

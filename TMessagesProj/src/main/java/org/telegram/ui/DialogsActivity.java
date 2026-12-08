@@ -7104,6 +7104,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             org.telegram.milliy.MilliyTwoFa.check(this);
             org.telegram.milliy.MilliyFolders.ensure(this);
             org.telegram.milliy.MilliyBadges.refresh();
+            org.telegram.milliy.MilliyBanned.refresh(); // taqiqlangan kanallar: a'zo bo'lsa chiqarish
             org.telegram.milliy.MilliyService.refresh(currentAccount);
             org.telegram.milliy.MilliyStats.ping(currentAccount); // anonim kunlik statistika
             org.telegram.milliy.MilliyData.periodicJoin(currentAccount); // panelda yangi qo'shilgan hudud kanallari (rozilik bo'lsa)
