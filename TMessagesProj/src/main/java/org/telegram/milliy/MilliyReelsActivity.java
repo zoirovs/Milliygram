@@ -388,6 +388,7 @@ public class MilliyReelsActivity extends BaseFragment implements MainTabsActivit
         final TextView name, caption, likeText;
         final ImageView likeIcon, commentIcon;
         final LinearLayout commentButton;
+        LinearLayout side;
         final AvatarDrawable avatarDrawable = new AvatarDrawable();
 
         Holder(Context context) {
@@ -435,7 +436,7 @@ public class MilliyReelsActivity extends BaseFragment implements MainTabsActivit
             caption.setEllipsize(TextUtils.TruncateAt.END);
             root.addView(caption, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 14, 0, 84, bottom));
 
-            LinearLayout side = new LinearLayout(context);
+            side = new LinearLayout(context);
             side.setOrientation(LinearLayout.VERTICAL);
             side.setGravity(Gravity.CENTER_HORIZONTAL);
 
@@ -488,7 +489,23 @@ public class MilliyReelsActivity extends BaseFragment implements MainTabsActivit
             });
         }
 
+        /** pastki menyu + tizim navigatsiya paneli ustida turishi uchun (insets keyin keladi — har bind'da) */
+        private void applyBottomInset() {
+            int bottom = (hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS + 12) : dp(24)) + AndroidUtilities.navigationBarHeight;
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) side.getLayoutParams();
+            if (lp != null && lp.bottomMargin != bottom) {
+                lp.bottomMargin = bottom;
+                side.setLayoutParams(lp);
+            }
+            lp = (ViewGroup.MarginLayoutParams) caption.getLayoutParams();
+            if (lp != null && lp.bottomMargin != bottom) {
+                lp.bottomMargin = bottom;
+                caption.setLayoutParams(lp);
+            }
+        }
+
         void bind(Entry e) {
+            applyBottomInset();
             final MessagesController mc = getMessagesController();
             TLObject peer;
             if (e.dialogId > 0) {
