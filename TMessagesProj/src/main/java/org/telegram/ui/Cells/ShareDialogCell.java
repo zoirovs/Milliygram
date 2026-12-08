@@ -219,6 +219,8 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
         sb.append("  ");
         sb.setSpan(span, sb.length() - 1, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return sb;
+    }
+
     /** Milliygram belgisi: tor katakda yozuvsiz dumaloq ✓ (firibgarda !) nom oxirida. */
     private void milliyBadge(int type) {
         if (type == 0) {
