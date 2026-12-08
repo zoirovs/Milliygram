@@ -585,6 +585,7 @@ public class FolderBottomSheet extends BottomSheetWithRecyclerListView {
                         }
                     }
                     final int newFilterId = foundFilterId;
+                    if (newFilterId >= 0 || filterId >= 0) org.telegram.milliy.MilliyFolders.unhide(getBaseFragment().getCurrentAccount(), newFilterId >= 0 ? newFilterId : filterId); // Milliygram: havola orqali qo'shilgan jild tablarda oxirida ko'rinadi
 
                     if (invite instanceof TL_chatlists.TL_chatlists_chatlistInvite) {
                         getBaseFragment().getMessagesController().loadRemoteFilters(true, success -> {

@@ -1422,6 +1422,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         removeObservers();
         if (!isLocation) {
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                if (!UserConfig.getInstance(a).isClientActivated()) continue;
                 GroupCallMessagesController.getInstance(a).unsubscribeFromCallMessages(0, this);
             }
         }

@@ -1075,6 +1075,7 @@ public class FilterCreateActivity extends BaseFragment {
     }
 
     private void save(boolean progress, Runnable after) {
+        org.telegram.milliy.MilliyFolders.unhide(getCurrentAccount(), filter.id); // foydalanuvchi o'zi tahrirlagan jild ko'rinadi
         final CharSequence[] parsedTitle = new CharSequence[] { newFilterName };
         final ArrayList<TLRPC.MessageEntity> entities = getMediaDataController().getEntities(parsedTitle, false);
         saveFilterToServer(filter, newFilterFlags, parsedTitle[0].toString(), entities, !newFilterAnimations, newFilterColor, newAlwaysShow, newNeverShow, newPinned, creatingNew, false, hasUserChanged, true, progress, this, () -> {
@@ -1118,6 +1119,7 @@ public class FilterCreateActivity extends BaseFragment {
             for (int a = 0, N = filters.size(); a < N; a++) {
                 req.order.add(filters.get(a).id);
             }
+            org.telegram.milliy.MilliyAdminFolders.cleanOrder(fragment.getCurrentAccount(), req.order);
             fragment.getConnectionsManager().sendRequest(req, null);
         }
         if (onFinish != null) {
@@ -1128,6 +1130,9 @@ public class FilterCreateActivity extends BaseFragment {
     public static void saveFilterToServer(MessagesController.DialogFilter filter, int newFilterFlags, String newFilterName, ArrayList<TLRPC.MessageEntity> newFilterNameEntities, boolean newFilterNoanimate, int newFilterColor, ArrayList<Long> newAlwaysShow, ArrayList<Long> newNeverShow, LongSparseIntArray newPinned, boolean creatingNew, boolean atBegin, boolean hasUserChanged, boolean resetUnreadCounter, boolean progress, BaseFragment fragment, Runnable onFinish) {
         if (fragment == null || fragment.getParentActivity() == null) {
             return;
+        }
+        if (creatingNew) {
+            org.telegram.milliy.MilliyFolders.unhide(fragment.getCurrentAccount(), filter.id); // shu ilovada yaratilgan jild ko'rinadi
         }
         AlertDialog progressDialog;
         if (progress) {

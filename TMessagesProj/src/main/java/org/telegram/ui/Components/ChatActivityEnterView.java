@@ -5180,6 +5180,24 @@ public class ChatActivityEnterView extends FrameLayout implements
             ;*/
         }
 
+        if (editingMessageObject == null && messageEditText != null && messageEditText.length() > 0) {
+            options.add(R.drawable.menu_feature_translate, getString(R.string.MilliyTranslateSend), () -> { // Milliygram
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(false);
+                    messageSendPreview = null;
+                }
+                org.telegram.milliy.MilliyTranslateSend.show(this);
+            });
+        }
+        if (editingMessageObject == null && messageEditText != null && messageEditText.length() > 0) {
+            options.add(R.drawable.msg_edit, getString(R.string.MilliyAiImprove), () -> { // Milliygram: AI bilan matnni yaxshilash
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(false);
+                    messageSendPreview = null;
+                }
+                org.telegram.milliy.MilliyAI.showForInput(this);
+            });
+        }
         if (sendWithoutSoundButtonValue) {
             options.add(R.drawable.input_notify_off, getString(R.string.SendWithoutSound), () -> {
                 sentFromPreview = System.currentTimeMillis();
@@ -7881,6 +7899,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             parentFragment.showQuoteMessageUpdate();
             return false;
         }
+        if (scheduleDate == 0 && payStars == 0 && editingMessageObject == null
+                && org.telegram.milliy.MilliyFun.trySend(currentAccount, dialog_id, text, replyingMessageObject, getThreadMessage())) {
+            return true; // Milliygram: .heart / .typer animatsiyalari
+        }
         int[] emojiOnly = new int[1];
         Emoji.parseEmojis(text, emojiOnly);
         boolean hasOnlyEmoji = emojiOnly[0] > 0;
@@ -8948,9 +8970,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             final boolean fromPause = lastRecordState == RECORD_STATE_PREPARING;
 
             if (!fromPause) {
-                voiceOnce = false;
+                // Milliygram: sozlamada yoqilgan bo'lsa yozuv «bir martalik» rejimda boshlanadi
+                voiceOnce = org.telegram.milliy.MilliyPro.oneTimeVoice() && delegate != null && delegate.onceVoiceAvailable();
                 if (controlsView != null) {
-                    controlsView.periodDrawable.setValue(1, false, false);
+                    controlsView.periodDrawable.setValue(1, voiceOnce, false);
                 }
                 MediaDataController.getInstance(currentAccount).toggleDraftVoiceOnce(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, voiceOnce);
                 millisecondsRecorded = 0;
@@ -12420,6 +12443,17 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
 
             public void onGifSelected(View view, Object gif, String query, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod, MediaController.PhotoEntry entry, boolean invertMedia) {
+                if (!milliyConfirmed && org.telegram.milliy.MilliyPro.get("confirm_gif", false)) {
+                    org.telegram.milliy.MilliyPro.confirmSend("confirm_gif", R.string.MilliyConfirmGif, () -> {
+                        milliyConfirmed = true;
+                        try {
+                            onGifSelected(view, gif, query, parent, notify, scheduleDate, scheduleRepeatPeriod, entry, invertMedia);
+                        } finally {
+                            milliyConfirmed = false;
+                        }
+                    }, null);
+                    return;
+                }
                 if (replyingQuote != null && parentFragment != null && replyingQuote.outdated) {
                     parentFragment.showQuoteMessageUpdate();
                     return;
@@ -12765,9 +12799,22 @@ public class ChatActivityEnterView extends FrameLayout implements
         checkChannelRights();
     }
 
+    private boolean milliyConfirmed; // Milliygram: tasdiqlangan yuborish qayta so'ralmaydi
+
     @Override
     public void onStickerSelected(TLRPC.Document sticker, String query, Object parent, MessageObject.SendAnimationData sendAnimationData, boolean clearsInputField, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
         if (isLiveComment) return;
+        if (!milliyConfirmed && org.telegram.milliy.MilliyPro.get("confirm_sticker", false)) {
+            org.telegram.milliy.MilliyPro.confirmSend("confirm_sticker", R.string.MilliyConfirmSticker, () -> {
+                milliyConfirmed = true;
+                try {
+                    onStickerSelected(sticker, query, parent, sendAnimationData, clearsInputField, notify, scheduleDate, scheduleRepeatPeriod);
+                } finally {
+                    milliyConfirmed = false;
+                }
+            }, null);
+            return;
+        }
         if (replyingQuote != null && parentFragment != null && replyingQuote.outdated) {
             parentFragment.showQuoteMessageUpdate();
             return;

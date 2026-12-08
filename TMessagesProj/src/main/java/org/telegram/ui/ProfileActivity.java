@@ -595,6 +595,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int view_discussion = 22;
     private final static int delete_topic = 23;
     private final static int report = 24;
+    private final static int milliy_report = 950;
+    private final static int milliy_verify = 951;
+    private final static int milliy_special = 952;
 
     private final static int edit_info = 30;
     private final static int logout = 31;
@@ -671,6 +674,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int userInfoRow;
     private int channelInfoRow;
     private int usernameRow;
+    private int milliyIdRow = -1;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -2657,6 +2661,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (button != null) {
                         ThemeBind.textColor(button, Theme.key_text_RedBold);
                     }
+                } else if (id == milliy_special) {
+                    org.telegram.milliy.MilliyContacts.toggleSpecial(ProfileActivity.this, userId);
+                } else if (id == milliy_verify) {
+                    org.telegram.milliy.MilliyBadges.requestVerify(ProfileActivity.this, currentChat, userId != 0 ? getMessagesController().getUser(userId) : null);
+                } else if (id == milliy_report) {
+                    org.telegram.milliy.MilliyShield.report(ProfileActivity.this, getDialogId(), null);
                 } else if (id == report) {
                     ReportBottomSheet.openChat(ProfileActivity.this, getDialogId());
                 } else if (id == edit_channel) {
@@ -4458,6 +4468,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 onMemberClick(participant, false, view);
             } else if (position == addMemberRow) {
                 openAddMember();
+            } else if (position == milliyIdRow) {
+                AndroidUtilities.addToClipboard(org.telegram.milliy.MilliyPro.formatId(userId != 0 ? getMessagesController().getUser(userId) : null, currentChat));
+                BulletinFactory.of(ProfileActivity.this).createCopyBulletin(getString(R.string.MilliyIdCopied)).show();
             } else if (position == usernameRow) {
                 processOnClickOrPress(position, view, x, y);
             } else if (position == linkedCommunityRow) {
@@ -10884,6 +10897,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         locationRow = -1;
         channelInfoRow = -1;
         usernameRow = -1;
+        milliyIdRow = -1;
         settingsTimerRow = -1;
         settingsKeyRow = -1;
         notificationsDividerRow = -1;
@@ -11092,6 +11106,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         noteRow = rowCount++;
                     }
                 }
+                if (org.telegram.milliy.MilliyPro.showId() && user != null) {
+                    milliyIdRow = rowCount++; // Milliygram: profilda ID
+                }
                 if (actionsView == null && userId != getUserConfig().getClientUserId()) {
                     notificationsRow = rowCount++;
                 }
@@ -11243,6 +11260,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     emptyRow = rowCount++;
                 }
+            }
+            if (org.telegram.milliy.MilliyPro.showId() && currentChat != null) {
+                milliyIdRow = rowCount++; // Milliygram: profilda ID
             }
             if (actionsView == null) {
                 if (infoHeaderRow != -1) {
@@ -11776,7 +11796,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 Drawable leftIcon = currentEncryptedChat != null ? getLockIconDrawable() : null;
                 boolean rightIconIsPremium = false, rightIconIsStatus = false;
                 nameTextView.setRightDrawableOutside(false);
-                if (user.scam || user.fake) {
+                if (org.telegram.milliy.MilliyBadges.of(user) != 0) { // Milliygram: RASMIY / TASDIQLANGAN / FIRIBGAR
+                    nameTextView.setRightDrawable2(new org.telegram.milliy.MilliyBadges.BadgeDrawable(org.telegram.milliy.MilliyBadges.of(user)));
+                    nameTextViewRightDrawable2ContentDescription = null;
+                } else if (user.scam || user.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(user.scam ? 0 : 1));
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (user.verified) {
@@ -12041,7 +12064,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 nameTextView.setRightDrawableOutside(false);
                 nameTextView.setRightDrawableOnClick(null);
                 nameTextViewRightDrawable2ContentDescription = null;
-                if (chat.scam || chat.fake) {
+                if (org.telegram.milliy.MilliyBadges.of(chat) != 0) { // Milliygram belgisi
+                    nameTextView.setRightDrawable2(new org.telegram.milliy.MilliyBadges.BadgeDrawable(org.telegram.milliy.MilliyBadges.of(chat)));
+                    nameTextViewRightDrawableContentDescription = null;
+                } else if (chat.scam || chat.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(chat.scam ? 0 : 1));
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (chat.verified) {
@@ -12569,6 +12595,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             otherItem.addSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportBot)).setColorKeys(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
         }
 
+        // Milliygram: tasdiqlash belgisini so'rash (egasi uchun)
+        if (!myProfile && org.telegram.milliy.MilliyBadges.verifyStartParam(currentChat, userId != 0 ? getMessagesController().getUser(userId) : null) != null) {
+            otherItem.addSubItem(milliy_verify, R.drawable.msg_customize, LocaleController.getString(R.string.MilliyVerifyRequest));
+        }
+        // Milliygram: maxsus kontakt (o'zgarishlari va onlayn bo'lishi haqida bildirishnoma)
+        if (userId != 0 && !myProfile && !selfUser && getMessagesController().getUser(userId) != null && !getMessagesController().getUser(userId).bot) {
+            otherItem.addSubItem(milliy_special, R.drawable.msg_fave, LocaleController.getString(
+                    org.telegram.milliy.MilliyContacts.isSpecial(currentAccount, userId) ? R.string.MilliySpecialRemove : R.string.MilliySpecialAdd));
+        }
+        // Milliygram: firibgarlik shikoyati (ZIRH'ga)
+        if (!selfUser && !myProfile && getDialogId() != 0 && getDialogId() != 777000 && getDialogId() != getUserConfig().getClientUserId()) {
+            otherItem.addSubItem(milliy_report, R.drawable.msg_report, LocaleController.getString(R.string.MilliyReport)).setColors(getThemedColor(Theme.key_text_RedRegular), getThemedColor(Theme.key_text_RedRegular));
+        }
         if (selfUser && !myProfile) {
             otherItem.addSubItem(logout, R.drawable.msg_leave, LocaleController.getString(R.string.LogOut));
         }
@@ -13626,7 +13665,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     TextDetailCell detailCell = (TextDetailCell) holder.itemView;
                     boolean containsQr = false;
                     boolean containsGift = false;
-                    if (position == birthdayRow) {
+                    if (position == milliyIdRow) {
+                        detailCell.setTextAndValue(org.telegram.milliy.MilliyPro.formatId(userId != 0 ? getMessagesController().getUser(userId) : null, currentChat), getString(R.string.MilliyIdLabel), false);
+                    } else if (position == birthdayRow) {
                         TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
                         if (userFull != null && userFull.birthday != null) {
                             final boolean today = BirthdayController.isToday(userFull);
@@ -14487,7 +14528,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == milliyIdRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -15817,6 +15858,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, userInfoRow, sparseIntArray);
             put(++pointer, channelInfoRow, sparseIntArray);
             put(++pointer, usernameRow, sparseIntArray);
+            put(++pointer, milliyIdRow, sparseIntArray);
             put(++pointer, notificationsDividerRow, sparseIntArray);
             put(++pointer, reportDividerRow, sparseIntArray);
             put(++pointer, notificationsRow, sparseIntArray);

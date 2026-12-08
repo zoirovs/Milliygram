@@ -190,9 +190,18 @@ public final class TelegramQRCodeWriter {
       }
     }
 
-    if (centerDrawable != null) {
-      centerDrawable.setBounds(imageX, imageX, imageX + imageSize, imageX + imageSize);
-      centerDrawable.draw(canvas);
+    // Milliygram: chaqiruvchi rasm bermagan bo'lsa, QR markazida o'z logotipimiz (adaptiv ikonka, shuning uchun Drawable orqali)
+    android.graphics.drawable.Drawable logo = centerDrawable;
+    if (logo == null) {
+      try {
+        logo = ApplicationLoader.applicationContext.getResources().getDrawable(R.mipmap.ic_launcher_round, null);
+      } catch (Exception e) {
+        FileLog.e(e);
+      }
+    }
+    if (logo != null) {
+      logo.setBounds(imageX, imageX, imageX + imageSize, imageX + imageSize);
+      logo.draw(canvas);
     } else {
       Bitmap icon = SvgHelper.getBitmap(readRes(R.raw.qr_logo), imageSize, imageSize, false);
       canvas.drawBitmap(icon, imageX, imageX, null);

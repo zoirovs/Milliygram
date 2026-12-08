@@ -912,6 +912,7 @@ public class ChatActivity extends BaseFragment implements
     private SparseArray<ArrayList<MessageObject>> messagesByDaysSorted = new SparseArray<>();
     private LongSparseArray<MessageObject> conversionMessages = new LongSparseArray<>();
     public ArrayList<MessageObject> messages = new ArrayList<>();
+    private org.telegram.milliy.MilliyChatGuard milliyGuard;
     private SparseArray<MessageObject> waitingForReplies = new SparseArray<>();
     private LongSparseArray<ArrayList<MessageObject>> polls = new LongSparseArray<>();
     private LongSparseArray<MessageObject.GroupedMessages> groupedMessagesMap = new LongSparseArray<>();
@@ -1272,6 +1273,13 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_VIEW_REPLIES_OR_THREAD = 27;
     public final static int OPTION_STATISTICS = 28;
     public final static int OPTION_TRANSLATE = 29;
+    public final static int OPTION_MILLIY_TRANSLIT = 900;
+    public final static int OPTION_MILLIY_REPORT = 901;
+    public final static int OPTION_MILLIY_FORWARD_NOAUTHOR = 902;
+    public final static int OPTION_MILLIY_EDIT_HISTORY = 903;
+    public final static int OPTION_MILLIY_REMINDER = 904;
+    public final static int OPTION_MILLIY_ZIRH_CHECK = 905;
+    public final static int OPTION_MILLIY_AI = 906;
     public final static int OPTION_TRANSCRIBE = 30;
     public final static int OPTION_HIDE_SPONSORED_MESSAGE = 31;
     public final static int OPTION_VIEW_IN_TOPIC = 32;
@@ -1726,6 +1734,14 @@ public class ChatActivity extends BaseFragment implements
     private final static int charge_fee = 72;
 
     private final static int chat_menu_topic_create = 73;
+    private final static int milliy_lock = 990;
+    private final static int milliy_vault = 991;
+    private final static int milliy_signature = 992;
+    private final static int milliy_first = 993;
+    private final static int milliy_round = 994;
+    private final static int milliy_dictate = 995;
+    private final static int milliy_download_all = 996;
+    private final static int milliy_script = 997;
     private final static int chat_menu_topics_panel = 75;
 
     private final static int id_chat_compose_panel = 1000;
@@ -2195,6 +2211,9 @@ public class ChatActivity extends BaseFragment implements
         @Override
         public void onTextChanged(final CharSequence text, boolean bigChange, boolean fromDraft) {
             MediaController.getInstance().setInputFieldHasText(!TextUtils.isEmpty(text) || chatActivityEnterView.isEditingMessage());
+            if (!fromDraft) {
+                org.telegram.milliy.MilliyChatGuard.onTyping(ChatActivity.this, text);
+            }
             if (mentionContainer != null && mentionContainer.getAdapter() != null) {
                 mentionContainer.getAdapter().searchUsernameOrHashtag(text, chatActivityEnterView.getCursorPosition(), messages, false, false);
             }
@@ -3339,6 +3358,10 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
+        if (milliyGuard != null) {
+            milliyGuard.destroy();
+            milliyGuard = null;
+        }
         if (messageMetricsView != null) {
             messageMetricsView.finish();
         }
@@ -3917,6 +3940,26 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (id == mute) {
                     toggleMute(false);
+                } else if (id == milliy_lock) {
+                    org.telegram.milliy.MilliyLock.toggleLock(ChatActivity.this, getDialogId());
+                } else if (id == milliy_vault) {
+                    org.telegram.milliy.MilliyLock.toggleVault(ChatActivity.this, getDialogId());
+                } else if (id == milliy_signature) {
+                    org.telegram.milliy.MilliySignature.showMenu(ChatActivity.this);
+                } else if (id == milliy_first) {
+                    jumpToDate(1);
+                } else if (id == milliy_dictate) {
+                    org.telegram.milliy.MilliyDictation.start(ChatActivity.this);
+                } else if (id == milliy_script) {
+                    org.telegram.milliy.MilliyChatScript.choose(ChatActivity.this, dialog_id, () -> {
+                        // xabarlar qayta chiziladi: chatni o'sha joyida qayta ochamiz
+                        Bundle milliyArgs = getArguments() != null ? new Bundle(getArguments()) : new Bundle();
+                        presentFragment(new ChatActivity(milliyArgs), true);
+                    });
+                } else if (id == milliy_download_all) {
+                    org.telegram.milliy.MilliyDownloads.showDownloadAll(ChatActivity.this);
+                } else if (id == milliy_round) {
+                    org.telegram.milliy.MilliyRound.pick(ChatActivity.this);
                 } else if (id == add_shortcut) {
                     try {
                         getMediaDataController().installShortcut(currentUser.id, MediaDataController.SHORTCUT_TYPE_USER_OR_CHAT);
@@ -4110,6 +4153,10 @@ public class ChatActivity extends BaseFragment implements
             checkUi_messagesSearchListPadding();
             checkUi_topFade();
         });
+        if (milliyGuard != null) {
+            milliyGuard.destroy();
+        }
+        milliyGuard = org.telegram.milliy.MilliyChatGuard.attach(this, topPanelLayout); // Milliygram: chat himoyasi
         if (avatarContainer != null) {
             avatarContainer.onDestroy();
         }
@@ -4418,6 +4465,18 @@ public class ChatActivity extends BaseFragment implements
             }
             if (themeDelegate.isThemeChangeAvailable(true)) {
                 headerItem.lazilyAddSubItem(change_colors, R.drawable.msg_background, LocaleController.getString(R.string.SetWallpapers));
+            }
+            if (chatMode == MODE_DEFAULT && !isTopic && getDialogId() != getUserConfig().getClientUserId()) { // Milliygram: qulf va seyf
+                headerItem.lazilyAddSubItem(milliy_lock, R.drawable.msg_secret, LocaleController.getString(R.string.MilliyLockMenu));
+                headerItem.lazilyAddSubItem(milliy_vault, R.drawable.msg_archive_hide, LocaleController.getString(R.string.MilliyVaultMenu));
+                headerItem.lazilyAddSubItem(milliy_first, R.drawable.msg_go_up, LocaleController.getString(R.string.MilliyFirstMessage));
+                if (currentUser != null ? !currentUser.bot : currentChat != null && ChatObject.canSendMessages(currentChat)) {
+                    headerItem.lazilyAddSubItem(milliy_signature, R.drawable.msg_edit, LocaleController.getString(R.string.MilliySig));
+                    headerItem.lazilyAddSubItem(milliy_round, R.drawable.input_video, LocaleController.getString(R.string.MilliyRoundFromGallery));
+                    headerItem.lazilyAddSubItem(milliy_dictate, R.drawable.input_mic, LocaleController.getString(R.string.MilliyDictation));
+                }
+                headerItem.lazilyAddSubItem(milliy_download_all, R.drawable.msg_download, LocaleController.getString(R.string.MilliyDownloadAll));
+                headerItem.lazilyAddSubItem(milliy_script, R.drawable.msg_translate, LocaleController.getString(R.string.MilliyScriptTitle));
             }
             if (currentUser != null && currentUser.self && getDialogId() != UserObject.VERIFY) {
                 headerItem.lazilyAddSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
@@ -8727,7 +8786,8 @@ public class ChatActivity extends BaseFragment implements
 
         flagSecure = new FlagSecureReason(getParentActivity().getWindow(), () ->
             currentEncryptedChat != null ||
-            isPeerNoForwards()
+            isPeerNoForwards() ||
+            org.telegram.milliy.MilliyLock.isProtected(currentAccount, dialog_id) // Milliygram: qulflangan chat / seyfda skrinshot yo'q
         );
 
         if (oldMessage != null) {
@@ -15820,6 +15880,9 @@ public class ChatActivity extends BaseFragment implements
                     messagePreviewParams.attach(forwardingPreviewView);
                 }
                 messagePreviewParams.updateForward(messageObjectsToForward, dialog_id);
+                if (org.telegram.milliy.MilliyPro.takeNoAuthor()) {
+                    messagePreviewParams.hideForwardSendersName = true; // Milliygram: imzosiz uzatish
+                }
                 if (messagePreviewParams.isEmpty() && editingMessageObject == null) {
                     messagePreviewParams = null;
                 }
@@ -20228,6 +20291,8 @@ public class ChatActivity extends BaseFragment implements
         if (avatarContainer == null) {
             return;
         }
+        avatarContainer.milliyBadge = chatMode == MODE_DEFAULT ? org.telegram.milliy.MilliyBadges.of(currentChat, currentUser) : 0;
+        org.telegram.milliy.MilliyBadges.warnIfScam(this, getDialogId(), avatarContainer.milliyBadge);
         if (chatMode == MODE_SUGGESTIONS && currentChat != null) {
             if (isSubscriberSuggestions) {
                 avatarContainer.setTitle(ForumUtilities.getMonoForumTitle(currentAccount, currentChat), currentChat.scam, currentChat.fake, currentChat.verified, false, null, animated);
@@ -21139,6 +21204,16 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == org.telegram.milliy.MilliyDictation.REQUEST_CODE) {
+            org.telegram.milliy.MilliyDictation.onResult(this, resultCode, data); // Milliygram: ovoz bilan yozish
+            return;
+        }
+        if (requestCode == org.telegram.milliy.MilliyRound.REQUEST_CODE) {
+            if (resultCode == Activity.RESULT_OK) {
+                org.telegram.milliy.MilliyRound.onPicked(this, data); // Milliygram: galereyadan dumaloq video
+            }
+            return;
+        }
         if (resultCode == Activity.RESULT_OK) {
             if (requestCode == 0 || requestCode == 2) {
                 createChatAttachView();
@@ -34291,6 +34366,13 @@ public class ChatActivity extends BaseFragment implements
         if (selectedObject == null || getParentActivity() == null) {
             return;
         }
+        if ((option == OPTION_SHARE || option == OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC)
+                && org.telegram.milliy.MilliyShield.blockApkExport(getParentActivity(), selectedObject)) {
+            selectedObject = null; // Milliygram: tekshirilmagan APK'ni tashqariga chiqarib o'rnatib bo'lmaydi
+            selectedObjectGroup = null;
+            selectedObjectToEditCaption = null;
+            return;
+        }
         boolean preserveDim = false;
         switch (option) {
             case OPTION_RETRY: {
@@ -34352,6 +34434,35 @@ public class ChatActivity extends BaseFragment implements
                 DialogsActivity fragment = new DialogsActivity(args);
                 fragment.setDelegate(this);
                 presentFragment(fragment);
+                break;
+            }
+            case OPTION_MILLIY_FORWARD_NOAUTHOR: {
+                org.telegram.milliy.MilliyPro.setNoAuthor();
+                processSelectedOption(OPTION_FORWARD);
+                return;
+            }
+            case OPTION_MILLIY_EDIT_HISTORY: {
+                org.telegram.milliy.MilliyKeep.showHistory(this, selectedObject);
+                break;
+            }
+            case OPTION_MILLIY_REMINDER: {
+                org.telegram.milliy.MilliyReminder.show(this, selectedObject);
+                break;
+            }
+            case OPTION_MILLIY_ZIRH_CHECK: {
+                org.telegram.milliy.MilliyShield.sendToZirh(selectedObject);
+                break;
+            }
+            case OPTION_MILLIY_AI: {
+                org.telegram.milliy.MilliyAI.showForMessage(this, selectedObject);
+                break;
+            }
+            case OPTION_MILLIY_REPORT: {
+                org.telegram.milliy.MilliyShield.report(this, selectedObject.getSenderId(), selectedObject);
+                break;
+            }
+            case OPTION_MILLIY_TRANSLIT: {
+                org.telegram.milliy.MilliyTranslit.showAlert(this, selectedObject.getMessageTextToTranslate(selectedObjectGroup, null));
                 break;
             }
             case OPTION_COPY: {
@@ -46601,6 +46712,11 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.TranslateMessage));
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
+                    if (selectedObject.type != MessageObject.TYPE_ARTICLE) {
+                        items.add(LocaleController.getString(R.string.MilliyTranslit));
+                        options.add(OPTION_MILLIY_TRANSLIT);
+                        icons.add(R.drawable.msg_translate);
+                    }
                 }
                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
@@ -46934,6 +47050,9 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.Forward));
                     options.add(OPTION_FORWARD);
                     icons.add(R.drawable.msg_forward);
+                    items.add(LocaleController.getString(R.string.MilliyForwardNoAuthor));
+                    options.add(OPTION_MILLIY_FORWARD_NOAUTHOR);
+                    icons.add(R.drawable.msg_forward);
                 }
                 if (allowUnpin) {
                     items.add(LocaleController.getString(R.string.UnpinMessage));
@@ -46956,6 +47075,11 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.TranslateMessage));
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
+                    if (selectedObject.type != MessageObject.TYPE_ARTICLE) {
+                        items.add(LocaleController.getString(R.string.MilliyTranslit));
+                        options.add(OPTION_MILLIY_TRANSLIT);
+                        icons.add(R.drawable.msg_translate);
+                    }
                 }
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
@@ -47108,6 +47232,35 @@ public class ChatActivity extends BaseFragment implements
             items.add(getString(R.string.WelcomeMessageRevert));
             options.add(OPTION_WELCOME_REVERT);
             icons.add(R.drawable.outline_revert_24);
+        }
+        // Milliygram: firibgarlik shikoyati (kiruvchi xabar yuboruvchisi ustidan, ZIRH'ga)
+        if (chatMode != MODE_SCHEDULED && message != null && !message.isOut() && message.getId() > 0 && message.getSenderId() != 0
+                && message.getSenderId() != getUserConfig().getClientUserId() && message.getSenderId() != 777000) {
+            items.add(getString(R.string.MilliyReport));
+            options.add(OPTION_MILLIY_REPORT);
+            icons.add(R.drawable.msg_report);
+        }
+        if (org.telegram.milliy.MilliyKeep.hasHistory(message)) {
+            items.add(getString(R.string.MilliyEditHistory));
+            options.add(OPTION_MILLIY_EDIT_HISTORY);
+            icons.add(R.drawable.msg_edit);
+        }
+        // Milliygram: xabarga eslatma va APK'ni ZIRH'da tekshirish
+        if (chatMode != MODE_SCHEDULED && message != null && message.getId() > 0 && !DialogObject.isEncryptedDialog(dialog_id)) {
+            items.add(getString(R.string.MilliyRemind));
+            options.add(OPTION_MILLIY_REMINDER);
+            icons.add(R.drawable.msg_mute_period);
+        }
+        if (chatMode != MODE_SCHEDULED && message != null && message.messageOwner != null && !android.text.TextUtils.isEmpty(message.messageOwner.message)
+                && message.messageOwner.message.length() >= 20) { // Milliygram: AI yordamchi
+            items.add(getString(R.string.MilliyAi));
+            options.add(OPTION_MILLIY_AI);
+            icons.add(R.drawable.menu_feature_translate);
+        }
+        if (message != null && org.telegram.milliy.MilliyShield.isApk(message) && !org.telegram.milliy.MilliyShield.isFromZirh(message)) {
+            items.add(getString(R.string.MilliyApkCheck));
+            options.add(OPTION_MILLIY_ZIRH_CHECK);
+            icons.add(R.drawable.msg_secret);
         }
     }
 

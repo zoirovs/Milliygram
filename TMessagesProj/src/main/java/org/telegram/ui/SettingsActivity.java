@@ -173,6 +173,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private ImageLocation uploadingImageLocation;
 
     private FrameLayout topView;
+    private org.telegram.milliy.MilliyInfoBar milliyInfoBar;
     private FrameLayout avatarContainer;
     private FrameLayout avatarTouchView;
     private ProfileGooeyView avatarGooey;
@@ -530,7 +531,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         titleView.setText(UserObject.getUserName(user));
         final StringBuilder sb = new StringBuilder();
         if (user != null) {
-            sb.append(PhoneFormat.getInstance().format("+" + user.phone));
+            if (!TextUtils.isEmpty(user.phone)) { // Milliygram: bot akkauntda raqam yo'q («+null» chiqardi)
+                sb.append(PhoneFormat.getInstance().format("+" + user.phone));
+            }
         }
         final String username = UserObject.getPublicUsername(user);
         if (username != null) {
@@ -612,6 +615,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (listView.adapter != null) {
             listView.adapter.update(false);
         }
+        milliyRefreshInfo(); // Milliygram: ob-havo va valyuta
     }
 
     private void setActionBarVisibilityFactor(float factor) {
@@ -714,6 +718,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private ArrayList<Integer> accountNumbers = new ArrayList<>();
+    private void milliyRefreshInfo() {
+        org.telegram.milliy.MilliyInfo.refresh(currentAccount, () -> {
+            if (listView != null) {
+                listView.adapter.update(true);
+            }
+        });
+    }
+
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (searchItem.isSearchFieldVisible2()) {
             items.add(UItem.asSpace(ActionBar.getCurrentActionBarHeight()));
@@ -722,6 +734,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         items.add(UItem.asCustomShadow(topView, 200 - 12));
+
+        // Milliygram: tepada ob-havo + valyuta paneli (sozlamada o'chirsa bo'ladi)
+        if (org.telegram.milliy.MilliyInfo.enabled() && milliyInfoBar == null && getContext() != null) {
+            milliyInfoBar = new org.telegram.milliy.MilliyInfoBar(getContext(), this);
+        }
+        if (milliyInfoBar != null && org.telegram.milliy.MilliyInfo.enabled()) {
+            milliyInfoBar.update();
+            items.add(UItem.asCustom(milliyInfoBar));
+            items.add(UItem.asShadow(null));
+        }
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -788,6 +810,21 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        // Milliygram bo'limi: Hisoblardan keyin, Telegram sozlamalaridan oldin (ob-havo va valyuta — tepadagi panelda).
+        // Chat jildlari, Hududim va Til — «Milliygram sozlamalari» ichida, eng tepada.
+        items.add(UItem.asHeader("Milliygram"));
+        items.add(SettingCell.Factory.of(105, 0xFF7E57C2, 0xFF5E35B1, R.drawable.settings_features, getString(R.string.MilliyPro), getString(R.string.MilliyProSubtitle)));
+        final TLRPC.User milliyUser = UserConfig.getInstance(currentAccount).getCurrentUser();
+        if (milliyUser == null || !milliyUser.bot) {
+            items.add(SettingCell.Factory.of(108, 0xFF26A69A, 0xFF00897B, R.drawable.msg_bots, getString(R.string.MilliyBots), getString(R.string.MilliyBotsInfo)));
+        }
+        // Bot akkauntda 2FA/seans so'rovlari ishlamaydi: ekran doim «Yuklanmoqda» va 0/6 ko'rsatardi
+        if (milliyUser == null || !milliyUser.bot) {
+            items.add(SettingCell.Factory.of(104, 0xFF26C281, 0xFF1E9E5A, R.drawable.settings_privacy, getString(R.string.MilliySecurity), getString(R.string.MilliySecuritySubtitle)));
+        }
+        items.add(SettingCell.Factory.of(111, 0xFF42A5F5, 0xFF1E88E5, R.drawable.settings_ask, getString(R.string.MilliySupportGroup), getString(R.string.MilliySupportGroupInfo)));
+        items.add(SettingCell.Factory.of(109, 0xFF78909C, 0xFF546E7A, R.drawable.msg_info, getString(R.string.MilliyAbout), getString(R.string.MilliyAboutInfo)));
+        items.add(UItem.asShadow(null));
         final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
         if (walletAbove && getMessagesController().config.walletAvailable.get()) {
             final GramWallet wallet = GramWallet.getInstance(currentAccount);
@@ -800,7 +837,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
         items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
-        items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
         items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
@@ -917,6 +953,39 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
+            case 101:
+                org.telegram.milliy.MilliyInfo.showWeather(this);
+                break;
+            case 102:
+                org.telegram.milliy.MilliyInfo.showCurrency(this);
+                break;
+            case 103:
+                org.telegram.milliy.MilliyRegionSheet.show(this, false);
+                break;
+            case 110:
+                org.telegram.milliy.MilliyTranslit.chooseLanguage(this);
+                break;
+            case 104:
+                presentFragment(new org.telegram.milliy.MilliySecurityActivity());
+                break;
+            case 106:
+                org.telegram.milliy.MilliyDownloads.open(this);
+                break;
+            case 107:
+                org.telegram.milliy.MilliyTools.showFinder(this);
+                break;
+            case 108:
+                presentFragment(new org.telegram.milliy.MilliyCatalogActivity(false));
+                break;
+            case 109:
+                presentFragment(new org.telegram.milliy.MilliyCatalogActivity(true));
+                break;
+            case 105:
+                presentFragment(new org.telegram.milliy.MilliyProActivity());
+                break;
+            case 111: // Qo'llab-quvvatlash guruhi
+                getMessagesController().openByUserName("milliygram_chat", this, 1);
+                break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;

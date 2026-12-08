@@ -586,6 +586,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuSubItem addToFolderItem;
     @Nullable
     private ActionBarMenuSubItem removeFromFolderItem;
+    private ActionBarMenuSubItem milliyFavoriteItem;
+    private ActionBarMenuSubItem milliyCategoryItem;
+    private org.telegram.milliy.MilliyQuickBar milliyQuickBar;
     @Nullable
     private ActionBarMenuSubItem archiveItem;
     @Nullable
@@ -715,6 +718,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int add_to_folder = 109;
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
+    private final static int milliy_favorite = 190; // Milliygram: Tanlanganlar
+    private final static int milliy_category = 191; // Milliygram: kategoriyalar
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -3362,8 +3367,31 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            // Milliygram: kunduzgi/tungi rejim tugmasi
+            milliyThemeDrawable = new RLottieDrawable(R.raw.sun, dp(28), dp(28), true, null);
+            milliyThemeDrawable.setCurrentFrame(Theme.isCurrentThemeDark() ? milliyThemeDrawable.getFramesCount() - 1 : 0);
+            milliyThemeDrawable.setPlayInDirectionOfCustomEndFrame(true);
+            milliyThemeItem = menu.addItem(-48, milliyThemeDrawable);
+            milliyThemeItem.setContentDescription(getString(Theme.isCurrentThemeDark() ? R.string.SwitchThemeToDay : R.string.SwitchThemeToNight));
+            milliyThemeItem.setOnClickListener(v -> milliyToggleDayNight(milliyThemeItem));
+
+            if (org.telegram.milliy.MilliyPro.ghostButton()) { // Milliygram: ghost rejimi tugmasi
+                milliyGhostItem = menu.addItem(-49, R.drawable.msg_stories_stealth);
+                milliyGhostItem.setContentDescription(getString(R.string.MilliyGhost));
+                milliyGhostItem.setAlpha(org.telegram.milliy.MilliyPro.ghost() ? 1f : 0.45f);
+                milliyGhostItem.setOnClickListener(v -> {
+                    boolean on = !org.telegram.milliy.MilliyPro.ghost();
+                    org.telegram.milliy.MilliyPro.set("ghost", on);
+                    milliyGhostItem.setAlpha(on ? 1f : 0.45f);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, getString(on ? R.string.MilliyGhostOn : R.string.MilliyGhostOff)).show();
+                });
+            }
+
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
             optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+            if (!milliyHasOptionsMenu()) {
+                optionsItem.setVisibility(View.GONE);
+            }
             optionsItem.setOnClickListener(v -> {
                 getContactsController().loadGlobalPrivacySetting();
                 showItemOptions();
@@ -3603,7 +3631,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (tabId < 0 || tabId >= dialogFilters.size()) {
                         return 0;
                     }
-                    return getMessagesController().getDialogFilters().get(tabId).unreadCount;
+                    MessagesController.DialogFilter tabFilter = dialogFilters.get(tabId);
+                    if (org.telegram.milliy.MilliyAdminFolders.isVirtual(tabFilter)) { // Milliygram: virtual jildlar soni telefonda hisoblanadi
+                        return org.telegram.milliy.MilliyAdminFolders.unreadCount(currentAccount, tabFilter);
+                    }
+                    return tabFilter.unreadCount;
                 }
 
                 @Override
@@ -3650,7 +3682,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     i--;
                                 }
                             }
-                            hasShare = filter.isChatlist() || filter.neverShow.isEmpty() && (filter.flags & ~(MessagesController.DIALOG_FILTER_FLAG_CHATLIST | MessagesController.DIALOG_FILTER_FLAG_CHATLIST_ADMIN)) == 0;
+                            hasShare = filter.milliyAdmin < 0 && (filter.isChatlist() || filter.neverShow.isEmpty() && (filter.flags & ~(MessagesController.DIALOG_FILTER_FLAG_CHATLIST | MessagesController.DIALOG_FILTER_FLAG_CHATLIST_ADMIN)) == 0);
                             if (hasShare) {
                                 for (int i = 0; i < filter.alwaysShow.size(); ++i) {
                                     long did = filter.alwaysShow.get(i);
@@ -3722,8 +3754,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 filterTabsView.setIsEditing(true);
                                 showDoneItem(true);
                             })
-                            .add(R.drawable.msg_edit, defaultTab ? LocaleController.getString(R.string.FilterEditAll) : LocaleController.getString(R.string.FilterEdit), () -> {
+                            .addIf(defaultTab || dialogFilter.milliyAdmin < 0, R.drawable.msg_edit, defaultTab ? LocaleController.getString(R.string.FilterEditAll) : LocaleController.getString(R.string.FilterEdit), () -> {
                                 presentFragment(defaultTab ? new FiltersSetupActivity() : new FilterCreateActivity(dialogFilter));
+                            })
+                            .addIf(!defaultTab, R.drawable.msg_customize, LocaleController.getString(R.string.MilliyFolderIcon), () -> {
+                                org.telegram.milliy.MilliyFolders.chooseIcon(DialogsActivity.this, dialogFilter);
+                            })
+                            .addIf(!defaultTab && dialogFilter.milliyAdmin < 0, R.drawable.msg_archive_hide, LocaleController.getString(R.string.MilliyFolderHide), () -> {
+                                org.telegram.milliy.MilliyFolders.hide(currentAccount, dialogFilter.id);
+                                BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.MilliyFolderHidden)).show();
                             })
                             .addIf(dialogFilter != null && !dialogs.isEmpty(), muteAll ? R.drawable.msg_mute : R.drawable.msg_unmute, muteAll ? LocaleController.getString(R.string.FilterMuteAll) : LocaleController.getString(R.string.FilterUnmuteAll), () -> {
                                 int count = 0;
@@ -3746,7 +3785,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     FilterCreateActivity.FilterInvitesBottomSheet.show(DialogsActivity.this, finalFilter, null);
                                 }
                             })
-                            .addIf(!defaultTab, R.drawable.msg_delete, LocaleController.getString(R.string.FilterDeleteItem), true, () -> {
+                            .addIf(!defaultTab && dialogFilter.milliyAdmin < 0, R.drawable.msg_delete, LocaleController.getString(R.string.FilterDeleteItem), true, () -> {
                                 showDeleteAlert(dialogFilter);
                             })
                             .setDimAlpha(0x60)
@@ -3837,6 +3876,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     fragmentSearchFieldWatcher.toggleSearch(true);
                 } else if (id == 11) {
                     openAccountSelector(switchItem);
+                } else if (id == milliy_favorite) {
+                    boolean added = org.telegram.milliy.MilliyAdminFolders.toggleFavorites(currentAccount, new ArrayList<>(selectedDialogs));
+                    BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.contact_check,
+                            LocaleController.getString(added ? R.string.MilliyFavoritesAdded : R.string.MilliyFavoritesRemoved)).show();
+                    hideActionMode(true);
+                    if (milliyQuickBar != null) {
+                        topPanelLayout.setViewVisible(milliyQuickBar, milliyQuickBar.refresh());
+                    }
+                } else if (id == milliy_category) {
+                    org.telegram.milliy.MilliyAdminFolders.showAddToCategory(DialogsActivity.this, new ArrayList<>(selectedDialogs));
+                    hideActionMode(true);
                 } else if (id == add_to_folder) {
                     FiltersListBottomSheet sheet = new FiltersListBottomSheet(DialogsActivity.this, selectedDialogs);
                     sheet.setDelegate((filter, checked) -> {
@@ -4295,6 +4345,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (clickSelectsDialog()) {
                     onItemLongClick(viewPage.listView, view, position, 0, 0, viewPage.dialogsType, viewPage.dialogsAdapter);
                     return;
+                } else if (org.telegram.milliy.MilliyPro.avatarProfile() && !onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && view instanceof DialogCell
+                        && ((DialogCell) view).isPointInsideAvatar(x, y) && org.telegram.milliy.MilliyPro.openProfile(DialogsActivity.this, ((DialogCell) view).getDialogId())) {
+                    return; // Milliygram: avatar bosilsa profil ochiladi (sozlama)
                 } else if (initialDialogsType == DIALOGS_TYPE_BOT_REQUEST_PEER && view instanceof TextCell) {
                     viewPage.dialogsAdapter.onCreateGroupForThisClick();
                     return;
@@ -4767,6 +4820,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 updateDialogsHint();
             });
             topPanelLayout.addView(dialogsHintCell);
+            if (folderId == 0) { // Milliygram: tezkor panel (Tanlanganlar)
+                milliyQuickBar = new org.telegram.milliy.MilliyQuickBar(context, this);
+                topPanelLayout.addView(milliyQuickBar);
+                topPanelLayout.setViewVisible(milliyQuickBar, milliyQuickBar.refresh(), false);
+            }
 
 
             if (communityId != 0) {
@@ -5926,6 +5984,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 false,
                 true
             );
+        } else if (folderId == 0 && communityId == 0 && org.telegram.milliy.MilliyUpdate.hint(this, dialogsHintCell, this::updateDialogsHint)) {
+            dialogsHintCellVisible = true; // Milliygram: yangi versiya / yangilik kartasi
         } else if (folderId == 0 && communityId == 0 && getMessagesController().pendingSuggestions.contains("SETUP_PASSKEY")) {
             dialogsHintCellVisible = true;
             dialogsHintCell.setOnClickListener(v -> {
@@ -6671,6 +6731,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
         removeFromFolderItem = otherItem.addSubItem(remove_from_folder, R.drawable.msg_removefolder, LocaleController.getString(R.string.FilterRemoveFrom));
+        milliyFavoriteItem = otherItem.addSubItem(milliy_favorite, R.drawable.msg_fave, LocaleController.getString(R.string.MilliyFavoritesAdd));
+        milliyCategoryItem = otherItem.addSubItem(milliy_category, R.drawable.msg_folders, LocaleController.getString(R.string.MilliyCategoryAdd));
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
@@ -6782,7 +6844,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions = null;
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-        if (filters.size() > 1) {
+        if (filters.size() > 1 && !org.telegram.milliy.MilliyPro.hideTabs()) { // Milliygram: tablar qatorini yashirish (sozlama)
             if (force || filterTabsView.getVisibility() != View.VISIBLE) {
                 boolean animatedUpdateItems = animated;
                 if (filterTabsView.getVisibility() != View.VISIBLE) {
@@ -6799,14 +6861,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     selectWithStableId = true;
                 }
                 filterTabsView.removeTabs();
-                for (int a = 0, N = filters.size(); a < N; a++) {
-                    if (filters.get(a).isDefault()) {
-                        filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), null, false, true, filters.get(a).locked);
+                // Milliygram: qat'iy tartib (Barchasi, Shaxsiy, Guruhlar, Kanallar, Botlar), ikonkalar, eski papkalar yashirin
+                final ArrayList<Integer> tabOrder = org.telegram.milliy.MilliyFolders.tabOrder(currentAccount, filters);
+                for (int a : tabOrder) {
+                    final MessagesController.DialogFilter filter = filters.get(a);
+                    if (filter.isDefault()) {
+                        filterTabsView.addTab(a, 0, org.telegram.milliy.MilliyFolders.allTitle(), false, true, filter.locked);
                     } else {
-                        final MessagesController.DialogFilter filter = filters.get(a);
-                        filterTabsView.addTab(a, filter.localId, filter.name, filter.entities, filter.title_noanimate, false, filters.get(a).locked);
+                        filterTabsView.addTab(a, filter.localId, org.telegram.milliy.MilliyFolders.tabTitle(currentAccount, filter, filterTabsView.text(filter.name, filter.entities)), filter.title_noanimate, false, filter.locked);
                     }
                 }
+
                 if (stableId >= 0) {
                     if (selectWithStableId) {
                         if (!filterTabsView.selectTabWithStableId(stableId)) {
@@ -6833,8 +6898,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (updateCurrentTab) {
                     switchToCurrentSelectedMode(false);
                 }
-                if (filterTabsView.isLocked(filterTabsView.getCurrentTabId())) {
-                    filterTabsView.selectFirstTab();
+                if (filterTabsView.isLocked(filterTabsView.getCurrentTabId()) || !tabOrder.contains(viewPages[0].selectedType)) {
+                    filterTabsView.selectFirstTab(); // yashirin papka tanlangan bo'lib qolgan bo'lsa ham
                 }
             }
         } else {
@@ -6944,6 +7009,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (!onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            org.telegram.milliy.MilliyTwoFa.check(this);
+            org.telegram.milliy.MilliyFolders.ensure(this);
+            org.telegram.milliy.MilliyBadges.refresh();
+            org.telegram.milliy.MilliyService.refresh(currentAccount);
+            org.telegram.milliy.MilliyStats.ping(currentAccount); // anonim kunlik statistika
+            org.telegram.milliy.MilliyData.periodicJoin(currentAccount); // panelda yangi qo'shilgan hudud kanallari (rozilik bo'lsa)
+            org.telegram.milliy.MilliyReminder.restore();
+            if (milliyQuickBar != null && topPanelLayout != null) {
+                topPanelLayout.setViewVisible(milliyQuickBar, milliyQuickBar.refresh());
+            }
+            if (milliyThemeDrawable != null && !switchingTheme) { // tizim rejimi o'zgargan bo'lishi mumkin
+                milliyThemeDrawable.setCurrentFrame(Theme.isCurrentThemeDark() ? milliyThemeDrawable.getFramesCount() - 1 : 0, false);
+                milliyThemeItem.setContentDescription(getString(Theme.isCurrentThemeDark() ? R.string.SwitchThemeToDay : R.string.SwitchThemeToNight));
+            }
+        }
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
@@ -8643,6 +8724,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             hasPinAction[0] = !(newPinnedSecretCount + pinnedSecretCount > maxPinnedCount || newPinnedCount + pinnedCount - alreadyAdded > maxPinnedCount);
+            if (folderId == 0 && filter == null) {
+                hasPinAction[0] = true; // Milliygram: cheksiz pin
+            }
         }
 
         if (hasPinAction[0]) {
@@ -9178,8 +9262,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (folderId != 0 || filter != null) {
                     AlertsCreator.showSimpleAlert(DialogsActivity.this, LocaleController.formatString("PinFolderLimitReached", R.string.PinFolderLimitReached, LocaleController.formatPluralString("Chats", maxPinnedCount)));
                 } else {
-                    LimitReachedBottomSheet limitReachedBottomSheet = new LimitReachedBottomSheet(this, getParentActivity(), LimitReachedBottomSheet.TYPE_PIN_DIALOGS, currentAccount, null);
-                    showDialog(limitReachedBottomSheet);
+                    milliyToggleLocalPins(selectedDialogs); // Milliygram: server limiti tugasa — mahalliy pin
                 }
                 return;
             }
@@ -9863,8 +9946,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 blockItem.setVisibility(View.VISIBLE);
             }
         }
+        if (milliyFavoriteItem != null) {
+            boolean allFav = !selectedDialogs.isEmpty();
+            for (int a = 0; a < selectedDialogs.size(); a++) {
+                if (!org.telegram.milliy.MilliyAdminFolders.isFavorite(currentAccount, selectedDialogs.get(a))) {
+                    allFav = false;
+                    break;
+                }
+            }
+            milliyFavoriteItem.setText(LocaleController.getString(allFav ? R.string.MilliyFavoritesRemove : R.string.MilliyFavoritesAdd));
+            milliyFavoriteItem.setVisibility(folderId == 0 ? View.VISIBLE : View.GONE);
+        }
+        if (milliyCategoryItem != null) {
+            milliyCategoryItem.setVisibility(folderId == 0 ? View.VISIBLE : View.GONE);
+        }
         if (removeFromFolderItem != null) {
             boolean cantRemoveFromFolder = filterTabsView == null || filterTabsView.getVisibility() != View.VISIBLE || filterTabsView.currentTabIsDefault();
+            if (!cantRemoveFromFolder && viewPages[0].selectedType >= 0 && viewPages[0].selectedType < getMessagesController().getDialogFilters().size()
+                    && org.telegram.milliy.MilliyAdminFolders.isVirtual(getMessagesController().getDialogFilters().get(viewPages[0].selectedType))) {
+                cantRemoveFromFolder = true; // virtual jild: Tanlanganlar — «Tanlanganlardan olib tashlash» orqali
+            }
             if (!cantRemoveFromFolder) {
                 try {
                     final int dialogsCount = getDialogsArray(currentAccount, viewPages[0].dialogsAdapter.getDialogsType(), folderId, dialogsListFrozen).size();
@@ -10673,8 +10774,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         } else if (id == NotificationCenter.dialogFiltersUpdated) {
             updateFilterTabs(true, true);
+            if (!onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+                org.telegram.milliy.MilliyFolders.ensure(this); // yangi akkaunt: jildlar onResume'dan keyin yuklanadi
+            }
         } else if (id == NotificationCenter.filterSettingsUpdated) {
             showFiltersHint();
+            if (!onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+                org.telegram.milliy.MilliyFolders.ensure(this); // serverdagi jildlar yuklandi (filtersLoaded) — eskilarini yashirish
+            }
         } else if (id == NotificationCenter.newSuggestionsAvailable) {
             showNextSupportedSuggestion();
             updateDialogsHint();
@@ -10931,7 +11038,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         MessagesController messagesController = AccountInstance.getInstance(currentAccount).getMessagesController();
         if (dialogsType == DIALOGS_TYPE_DEFAULT) {
-            return messagesController.getDialogs(folderId);
+            return org.telegram.milliy.MilliyPro.filterDialogs(currentAccount, messagesController.getDialogs(folderId));
         } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
             return messagesController.dialogsServerOnly;
         } else if (dialogsType == DIALOGS_TYPE_ADD_USERS_TO) {
@@ -10961,7 +11068,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             return dialogs;
         } else if (dialogsType == DIALOGS_TYPE_FORWARD) {
-            return messagesController.dialogsForward;
+            return org.telegram.milliy.MilliyPro.filterDialogs(currentAccount, messagesController.dialogsForward);
         } else if (dialogsType == DIALOGS_TYPE_USERS_ONLY || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY_USERS) {
             return messagesController.dialogsUsersOnly;
         } else if (dialogsType == DIALOGS_TYPE_CHANNELS_ONLY) {
@@ -10971,12 +11078,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (dialogsType == 7 || dialogsType == 8) {
             MessagesController.DialogFilter dialogFilter = messagesController.selectedDialogFilter[dialogsType == 7 ? 0 : 1];
             if (dialogFilter == null) {
-                return messagesController.getDialogs(folderId);
+                return org.telegram.milliy.MilliyPro.filterDialogs(currentAccount, messagesController.getDialogs(folderId));
             } else {
                 if (initialDialogsType == DIALOGS_TYPE_FORWARD) {
-                    return dialogFilter.dialogsForward;
+                    return org.telegram.milliy.MilliyPro.filterDialogs(currentAccount, dialogFilter.dialogsForward);
                 }
-                return dialogFilter.dialogs;
+                return org.telegram.milliy.MilliyPro.filterDialogs(currentAccount, dialogFilter.dialogs);
             }
         } else if (dialogsType == DIALOGS_TYPE_BLOCK) {
             return messagesController.dialogsForBlock;
@@ -12427,8 +12534,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
         boolean newVisibility;
-        if (communityId != 0) {
+        if (communityId != 0 || org.telegram.milliy.MilliyPro.hideStories() && !isArchive()) {
             newVisibility = false;
+            onlySelfStories = false;
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();
         } else {
@@ -13291,6 +13399,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    /** Milliygram: asosiy ro'yxatda 3 nuqta yo'q. Arxiv va hamjamiyatda kerak; qo'ng'iroqlar tabi yoqilganda Sozlamalarga yagona yo'l shu. */
+    private boolean milliyHasOptionsMenu() {
+        return communityId != 0 || isArchive() || getUserConfig().showCallsTab;
+    }
+
     private void showItemOptions() {
         ItemOptions io = ItemOptions.makeOptions(this, optionsItem);
         io.setColors(getThemedColor(Theme.key_actionBarDefaultTitle), getThemedColor(Theme.key_actionBarDefaultTitle));
@@ -13351,38 +13464,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         io.add(isCurrentThemeDark ? R.drawable.menu_day_mode_24 : R.drawable.menu_night_mode_24,
                 getString(isCurrentThemeDark ? R.string.SwitchThemeToDay : R.string.SwitchThemeToNight), () -> {
-            if (switchingTheme) {
-                return;
-            }
-            switchingTheme = true;
-            SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
-            String dayThemeName = preferences.getString("lastDayTheme", "Blue");
-            if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-                dayThemeName = "Blue";
-            }
-            String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
-            if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-                nightThemeName = "Dark Blue";
-            }
-            Theme.ThemeInfo themeInfo = Theme.getActiveTheme();
-            if (dayThemeName.equals(nightThemeName)) {
-                if (themeInfo.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
-                    dayThemeName = "Blue";
-                } else {
-                    nightThemeName = "Dark Blue";
-                }
-            }
-
-            boolean toDark;
-            if (toDark = dayThemeName.equals(themeInfo.getKey())) {
-                themeInfo = Theme.getTheme(nightThemeName);
-            } else {
-                themeInfo = Theme.getTheme(dayThemeName);
-            }
-            switchTheme(themeInfo, toDark);
-            Theme.turnOffAutoNight(BulletinFactory.of(this), () -> {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
-            });
+            milliyToggleDayNight(optionsItem);
         });
         io.addGap();
         io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
@@ -13394,6 +13476,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             presentFragment(new ChatActivity(args));
         });
+        io.add(R.drawable.msg_search, getString(R.string.MilliyFinder), () -> org.telegram.milliy.MilliyTools.showFinder(this));
+        io.add(R.drawable.msg_download, getString(org.telegram.milliy.MilliyTools.autoDownloadOn(currentAccount) ? R.string.MilliyAutoDlTurnOff : R.string.MilliyAutoDlTurnOn),
+                () -> org.telegram.milliy.MilliyTools.toggleAutoDownload(this));
+        if (org.telegram.milliy.MilliyPro.strangers()) {
+            io.add(R.drawable.msg_contacts, getString(R.string.MilliyStrangersTitle), () -> presentFragment(new org.telegram.milliy.MilliyChatsActivity(org.telegram.milliy.MilliyChatsActivity.STRANGERS)));
+        }
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
         }
@@ -13758,7 +13846,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor1 = 1f - animatorSearchVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
-        final float factor = factor1 * factor2 * factor3;
+        final float factor = factor1 * factor2 * factor3 * (milliyHasOptionsMenu() ? 1f : 0f);
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
     }
 
@@ -13899,12 +13987,76 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         scrollToTop(true, true);
     }
 
+    /** Kunduzgi/tungi mavzuni almashtirish (⋮ menyusi va Milliygram'ning tepadagi tugmasi). */
+    private void milliyToggleDayNight(ActionBarMenuItem anchor) {
+        if (switchingTheme || anchor == null) {
+            return;
+        }
+        switchingTheme = true;
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+        String dayThemeName = preferences.getString("lastDayTheme", "Blue");
+        if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
+            dayThemeName = "Blue";
+        }
+        String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
+        if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
+            nightThemeName = "Dark Blue";
+        }
+        Theme.ThemeInfo themeInfo = Theme.getActiveTheme();
+        if (dayThemeName.equals(nightThemeName)) {
+            if (themeInfo.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
+                dayThemeName = "Blue";
+            } else {
+                nightThemeName = "Dark Blue";
+            }
+        }
+
+        boolean toDark;
+        if (toDark = dayThemeName.equals(themeInfo.getKey())) {
+            themeInfo = Theme.getTheme(nightThemeName);
+        } else {
+            themeInfo = Theme.getTheme(dayThemeName);
+        }
+        switchTheme(themeInfo, toDark, anchor);
+        Theme.turnOffAutoNight(BulletinFactory.of(this), () -> {
+            presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
+        });
+        if (milliyThemeItem != null) {
+            milliyThemeDrawable.setCustomEndFrame(toDark ? milliyThemeDrawable.getFramesCount() - 1 : 0);
+            milliyThemeItem.getIconView().playAnimation();
+        }
+    }
+
+    private ActionBarMenuItem milliyThemeItem;
+    private ActionBarMenuItem milliyGhostItem;
+
+    private void milliyToggleLocalPins(ArrayList<Long> ids) {
+        boolean allPinned = true;
+        for (Long id : ids) {
+            if (!org.telegram.milliy.MilliyPro.isLocalPin(currentAccount, id)) {
+                allPinned = false;
+            }
+        }
+        for (Long id : ids) {
+            org.telegram.milliy.MilliyPro.toggleSet(currentAccount, "local_pins", id, !allPinned);
+        }
+        getMessagesController().sortDialogs(null);
+        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+        hideActionMode(true);
+        BulletinFactory.of(this).createSimpleBulletin(allPinned ? R.raw.ic_unpin : R.raw.ic_pin, getString(allPinned ? R.string.MilliyLocalUnpinned : R.string.MilliyLocalPinned)).show();
+    }
+    private RLottieDrawable milliyThemeDrawable;
+
     private void switchTheme(Theme.ThemeInfo themeInfo, boolean toDark) {
-        if (optionsItem == null) return;
+        switchTheme(themeInfo, toDark, milliyThemeItem != null ? milliyThemeItem : optionsItem);
+    }
+
+    private void switchTheme(Theme.ThemeInfo themeInfo, boolean toDark, ActionBarMenuItem anchor) {
+        if (anchor == null) return;
         int[] pos = new int[2];
-        optionsItem.getLocationInWindow(pos);
-        pos[0] += optionsItem.getIconView().getMeasuredWidth() / 2;
-        pos[1] += optionsItem.getIconView().getMeasuredHeight() / 2;
+        anchor.getLocationInWindow(pos);
+        pos[0] += anchor.getIconView().getMeasuredWidth() / 2;
+        pos[1] += anchor.getIconView().getMeasuredHeight() / 2;
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needSetDayNightTheme, themeInfo, false, pos, -1, toDark, null, null, null, true);
     }
 
