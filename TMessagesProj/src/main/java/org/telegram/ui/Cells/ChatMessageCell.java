@@ -1873,7 +1873,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         backgroundDrawable = new MessageBackgroundDrawable(this);
         avatarImage = new ImageReceiver();
         avatarImage.setAllowLoadingOnAttachedOnly(true);
-        avatarImage.setRoundRadius(dp(21));
+        avatarImage.setRoundRadius(org.telegram.milliy.MilliyPro.avatarRadius(dp(21))); // Milliygram: avatar shakli
         avatarDrawable = new AvatarDrawable();
         replyImageReceiver = new ImageReceiver(this);
         replyImageReceiver.setAllowLoadingOnAttachedOnly(true);
@@ -14554,11 +14554,35 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return MediaActionDrawable.ICON_NONE;
     }
 
+    private int milliyForwardBadge() {
+        return currentForwardChannel != null ? org.telegram.milliy.MilliyBadges.of(currentForwardChannel) : org.telegram.milliy.MilliyBadges.of(currentForwardUser);
+    }
+
     private boolean isForwardVerified() {
+        if (milliyForwardBadge() != 0) {
+            return true; // Milliygram belgisi (RASMIY / TASDIQLANGAN / FIRIBGAR)
+        }
         return currentForwardChannel != null ? currentForwardChannel.verified : currentForwardUser != null && currentForwardUser.verified;
     }
 
+    private int forwardVerifiedWidth() {
+        final int badge = milliyForwardBadge();
+        if (badge != 0) {
+            return new org.telegram.milliy.MilliyBadges.BadgeDrawable(badge).getIntrinsicWidth() + dp(4);
+        }
+        return (int) (Theme.chat_forwardNamePaint.getTextSize() * 0.95f) + dp(4);
+    }
+
     private ColoredImageSpan getForwardVerifiedSpan() {
+        final int milliyBadge = milliyForwardBadge();
+        if (milliyBadge != 0) {
+            org.telegram.milliy.MilliyBadges.BadgeDrawable d = new org.telegram.milliy.MilliyBadges.BadgeDrawable(milliyBadge);
+            ColoredImageSpan span = new ColoredImageSpan(d);
+            span.recolorDrawable = false;
+            span.setSize(d.getIntrinsicHeight());
+            span.setWidth(d.getIntrinsicWidth());
+            return span;
+        }
         if (forwardVerifiedSpan == null) {
             Drawable background = getContext().getResources().getDrawable(R.drawable.verified_area).mutate();
             Drawable check = getContext().getResources().getDrawable(R.drawable.verified_check).mutate();
@@ -15116,6 +15140,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     void didPressButton(boolean animated, boolean video) {
+        if (buttonState == 0 && currentMessageObject != null && currentMessageObject.getDocument() != null
+                && !org.telegram.milliy.MilliyShield.canDownload(currentMessageObject.getDocument(), currentMessageObject)) {
+            org.telegram.milliy.MilliyShield.onApkPressed(getContext(), currentMessageObject); // Milliygram: APK yuklanmaydi, ZIRH'da tekshirish taklif qilinadi
+            return;
+        }
         if (delegate != null && currentMessageObject.isSensitive() && currentMessageObject.hasMediaSpoilers() && !currentMessageObject.needDrawBluredPreview() && !currentMessageObject.isMediaSpoilersRevealed) {
             delegate.didPressRevealSensitiveContent(this);
             return;
@@ -15680,7 +15709,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 return LocaleController.formatPmEditedDate(editDate);
             }
-            return getString(R.string.EditedMessage) + " " + LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
+            return getString(R.string.EditedMessage) + " " + org.telegram.milliy.MilliyPro.formatTime(message.messageOwner.date);
         } else if (current.isSaved && current.messageOwner.fwd_from != null && (current.messageOwner.fwd_from.date != 0 || current.messageOwner.fwd_from.saved_date != 0)
                 // A widget keeps its time alone in Saved Messages: the pill over its corner stays short.
                 && !(MessageObject.getMedia(current.messageOwner) instanceof TLRPC.TL_messageMediaWidget)) {
@@ -15690,7 +15719,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             return LocaleController.formatSeenDate(date);
         }
-        return LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
+        return org.telegram.milliy.MilliyPro.formatTime(message.messageOwner.date); // Milliygram: soniyali vaqt (sozlama)
     }
 
     void measureTime(MessageObject messageObject) {
@@ -15762,6 +15791,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         timeString = timeString(currentMessageObject, messageObject, edited, currentMessagesGroup != null ? currentMessagesGroup.getMaxEditDate() : messageObject.messageOwner.edit_date);
         if (currentMessageObject.messageOwner.video_processing_pending) {
             timeString = formatString(R.string.ScheduledTimeApprox, timeString);
+        }
+        if (org.telegram.milliy.MilliyKeep.isDeleted(currentMessageObject)) {
+            timeString = org.telegram.milliy.MilliyKeep.deletedMark(currentMessageObject) + " " + timeString; // Milliygram: saqlangan o'chirilgan xabar va kim o'chirgani
         }
         if (signString != null) {
             if (messageObject.messageOwner.via_business_bot_id != 0) {
@@ -16420,7 +16452,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         forwardedNameWidth -= dp(36);
                     }
                     final boolean verified = isForwardVerified();
-                    final int verifiedWidth = verified ? (int) (Theme.chat_forwardNamePaint.getTextSize() * 0.95f) + dp(4) : 0;
+                    final int verifiedWidth = verified ? forwardVerifiedWidth() : 0;
                     CharSequence name = TextUtils.ellipsize((includeAvatar ? "A " : "") + currentForwardNameString.replace('\n', ' '), Theme.chat_replyNamePaint, forwardedNameWidth - viaWidth - verifiedWidth - dp(includeAvatar ? 17.33f : 0), TextUtils.TruncateAt.END);
                     String fromString = AndroidUtilities.removeDiacritics(name.toString());
                     final int verifiedIndex = fromString.length() + 1;

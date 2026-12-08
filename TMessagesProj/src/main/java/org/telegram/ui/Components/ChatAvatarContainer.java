@@ -945,6 +945,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return botVerificationDrawable;
     }
 
+    /** Milliygram belgisi (MilliyBadges.OFFICIAL / SCAM / VERIFIED); keyingi setTitle() da qo'llanadi. */
+    public int milliyBadge;
+
     public void setTitle(CharSequence value) {
         setTitle(value, false, false, false, false, null, false);
     }
@@ -959,7 +962,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
         titleTextView.setText(value);
         rightDrawableIsScam = false;
-        if (scam || fake || spam) {
+        if (milliyBadge != 0 && !scam && !fake) {
+            titleTextView.setRightDrawable2(new org.telegram.milliy.MilliyBadges.BadgeDrawable(milliyBadge));
+            rightDrawableIsScam = milliyBadge == org.telegram.milliy.MilliyBadges.SCAM;
+            rightDrawableIsScamOrVerified = true;
+            rightDrawable2ContentDescription = org.telegram.milliy.MilliyBadges.description(milliyBadge);
+        } else if (scam || fake || spam) {
             rightDrawableIsScam = true;
             final int type = scam ? ScamDrawable.TYPE_SCAM : fake ? ScamDrawable.TYPE_FAKE : ScamDrawable.TYPE_SPAM;
             if (!(titleTextView.getRightDrawable2() instanceof ScamDrawable) || ((ScamDrawable) titleTextView.getRightDrawable2()).getType() != type) {
@@ -979,7 +987,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             titleTextView.setRightDrawable2(verifiedDrawable);
             rightDrawableIsScamOrVerified = true;
             rightDrawable2ContentDescription = getString(R.string.AccDescrVerified);
-        } else if (titleTextView.getRightDrawable2() instanceof ScamDrawable) {
+        } else if (titleTextView.getRightDrawable2() instanceof ScamDrawable || titleTextView.getRightDrawable2() instanceof org.telegram.milliy.MilliyBadges.BadgeDrawable) {
             titleTextView.setRightDrawable2(null);
             rightDrawableIsScamOrVerified = false;
             rightDrawable2ContentDescription = null;

@@ -238,6 +238,17 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             valueTextView.setText(filter.description);
         }
 
+        MessagesController.DialogFilter milliyFilter; // Milliygram: akkauntdagi yashirin jild
+
+        public void setMilliyFilter(MessagesController.DialogFilter f, CharSequence title, CharSequence desc, boolean divider) {
+            needDivider = divider;
+            milliyFilter = f;
+            suggestedFilter = null;
+            setWillNotDraw(!needDivider);
+            textView.setText(title);
+            valueTextView.setText(desc);
+        }
+
         public TLRPC.TL_dialogFilterSuggested getSuggestedFilter() {
             return suggestedFilter;
         }
@@ -532,6 +543,9 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             if (info.length() == 0) {
                 info.append(LocaleController.getString(R.string.FilterNoChats));
             }
+            if (!filter.isDefault() && org.telegram.milliy.MilliyFolders.isHidden(currentAccount, filter.id)) { // Milliygram: tablarda ko'rinmaydi
+                info.insert(0, LocaleController.getString(org.telegram.milliy.MilliyFolders.isReplacedByStd(currentAccount, filter) ? R.string.MilliyFolderReplacedMark : R.string.MilliyFolderHiddenMark) + " · ");
+            }
 
             String name = filter.name;
             if (filter.isDefault()) {
@@ -544,6 +558,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             title = Emoji.replaceEmoji(title, textView.getPaint().getFontMetricsInt(), false);
             title = MessageObject.replaceAnimatedEmoji(title, filter.entities, textView.getPaint().getFontMetricsInt());
             textView.setEmojiCacheType(filter.title_noanimate ? AnimatedEmojiDrawable.CACHE_TYPE_NOANIMATE_FOLDER : AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES);
+            title = org.telegram.milliy.MilliyFolders.labelWithIcon(currentAccount, filter, title); // Milliygram: tablarda faqat ikonka — bu yerda ikonka + nom
             textView.setText(title);
 
             valueTextView.setText(info);
@@ -653,20 +668,45 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         items.clear();
 
         ArrayList<TLRPC.TL_dialogFilterSuggested> suggestedFilters = getMessagesController().suggestedFilters;
-        ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
+        ArrayList<MessagesController.DialogFilter> dialogFilters = org.telegram.milliy.MilliyAdminFolders.real(getMessagesController().getDialogFilters());
         items.add(ItemInner.asHint());
+        final boolean milliyStd = org.telegram.milliy.MilliyFolders.isStrict(currentAccount);
+        // Milliygram: «Standart jildlar» — eng tepada, ko'zga tashlansin
+        items.add(ItemInner.asHeader(LocaleController.getString(R.string.MilliyFoldersStdHeader)));
+        ItemInner strictItem = ItemInner.asMilliy(-2);
+        strictItem.count = milliyStd ? 1 : 0;
+        items.add(strictItem);
+        items.add(ItemInner.asShadow(LocaleController.getString(milliyStd ? R.string.MilliyFoldersStrictInfo : R.string.MilliyFoldersStrictOffInfo)));
         if (!suggestedFilters.isEmpty() && dialogFilters.size() < 10) {
             int start = items.size();
             items.add(ItemInner.asHeader(LocaleController.getString(R.string.FilterRecommended)));
             for (int i = 0; i < suggestedFilters.size(); ++i) {
+                if (milliyStd && org.telegram.milliy.MilliyFolders.isStdSuggestion(suggestedFilters.get(i))) {
+                    continue; // standart jildlarda bor
+                }
                 items.add(ItemInner.asSuggested(suggestedFilters.get(i)));
             }
             if (listView != null) listView.forcedSections.add(AndroidUtilities.pack(start, items.size() - 1));
             items.add(ItemInner.asShadow(null));
         }
+        ArrayList<MessagesController.DialogFilter> milliyOther = new ArrayList<>();
+        if (milliyStd) { // «Mening jildlarim»: faqat Milliygramda o'zi qo'shgan jildlar; akkauntdagi qolganlari — «Akkauntdagi boshqa jildlar»
+            ArrayList<MessagesController.DialogFilter> own = new ArrayList<>();
+            for (MessagesController.DialogFilter f : dialogFilters) {
+                if (f.isDefault() || org.telegram.milliy.MilliyFolders.isReplacedByStd(currentAccount, f)) {
+                    continue;
+                }
+                if (org.telegram.milliy.MilliyFolders.isVisible(currentAccount, f)) {
+                    own.add(f);
+                } else {
+                    milliyOther.add(f);
+                }
+            }
+            dialogFilters = own;
+        }
         if (!dialogFilters.isEmpty()) {
             filtersSectionStart = items.size();
-            items.add(ItemInner.asHeader(LocaleController.getString(R.string.Filters)));
+            items.add(ItemInner.asHeader(LocaleController.getString(milliyStd ? R.string.MilliyMyFolders : R.string.Filters)));
             filtersStartPosition = items.size();
             for (int i = 0; i < dialogFilters.size(); ++i) {
                 items.add(ItemInner.asFilter(dialogFilters.get(i)));
@@ -683,7 +723,29 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         if (dialogFilters.size() < getMessagesController().config.dialogFiltersLimitPremium.get()) {
             items.add(ItemInner.asButton(LocaleController.getString(R.string.CreateNewFilter)));
         }
-        items.add(ItemInner.asShadow(null));
+        items.add(ItemInner.asShadow(LocaleController.getString(!milliyStd ? R.string.MilliyMyFoldersOffInfo : dialogFilters.isEmpty() ? R.string.MilliyMyFoldersEmptyInfo : R.string.MilliyMyFoldersInfo)));
+        if (!milliyOther.isEmpty()) {
+            int start = items.size();
+            items.add(ItemInner.asHeader(LocaleController.getString(R.string.MilliyOtherFolders)));
+            for (MessagesController.DialogFilter f : milliyOther) {
+                items.add(ItemInner.asOther(f));
+            }
+            if (listView != null) listView.forcedSections.add(AndroidUtilities.pack(start, items.size() - 1));
+            items.add(ItemInner.asShadow(LocaleController.getString(R.string.MilliyOtherFoldersInfo)));
+        }
+
+        // Milliygram jildlari (virtual): Tanlanganlar, Admin guruhlar, Admin kanallar + yashirin jildlar
+        items.add(ItemInner.asHeader(LocaleController.getString(R.string.MilliyFoldersSection)));
+        for (int t : new int[]{org.telegram.milliy.MilliyAdminFolders.FAVORITES, org.telegram.milliy.MilliyAdminFolders.ADMIN_GROUPS, org.telegram.milliy.MilliyAdminFolders.ADMIN_CHANNELS, org.telegram.milliy.MilliyAdminFolders.SUPERGROUPS}) {
+            items.add(ItemInner.asMilliy(t));
+        }
+        if (!milliyStd) { // standart rejimda yashirin jildlar «Akkauntdagi boshqa jildlar»da turadi
+            ItemInner hiddenItem = ItemInner.asMilliy(-1);
+            hiddenItem.count = org.telegram.milliy.MilliyFolders.hiddenFolders(currentAccount).size();
+            items.add(hiddenItem);
+        }
+        items.add(ItemInner.asShadow(LocaleController.getString(R.string.MilliyFoldersSectionInfo)));
+
         folderTagsPosition = items.size();
         showTagsRow = items.size();
         items.add(ItemInner.asCheck(LocaleController.getString(R.string.FolderShowTags)));
@@ -724,6 +786,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             MessagesController.DialogFilter filter = filters.get(a);
             req.order.add(filter.id);
         }
+        org.telegram.milliy.MilliyAdminFolders.cleanOrder(currentAccount, req.order); // virtual jildlar serverga ketmaydi
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (done != null) {
                 AndroidUtilities.runOnUIThread(done);
@@ -825,6 +888,19 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 }
             } else if (item.viewType == VIEW_TYPE_BUTTON) {
                 createFolder(getParentLayout());
+            } else if (item.viewType == VIEW_TYPE_MILLIY) {
+                if (item.milliy >= 0) {
+                    boolean on = !org.telegram.milliy.MilliyAdminFolders.enabled(item.milliy);
+                    org.telegram.milliy.MilliyAdminFolders.setEnabled(currentAccount, item.milliy, on);
+                    ((org.telegram.ui.Cells.TextCell) view).setChecked(on);
+                } else if (item.milliy == -2) {
+                    boolean on = !org.telegram.milliy.MilliyFolders.isStrict(currentAccount);
+                    org.telegram.milliy.MilliyFolders.setStrict(currentAccount, on);
+                    ((org.telegram.ui.Cells.TextCell) view).setChecked(on);
+                    updateRows(true);
+                } else {
+                    org.telegram.milliy.MilliyFolders.showHiddenFolders(this, () -> updateRows(true));
+                }
             }
         });
 
@@ -846,7 +922,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
     }
 
     public void createFolder(INavigationLayout navigationLayout) {
-        final int count = getMessagesController().getDialogFilters().size();
+        final int count = org.telegram.milliy.MilliyAdminFolders.real(getMessagesController().getDialogFilters()).size();
         if (
             count - 1 >= getMessagesController().config.dialogFiltersLimitDefault.get() && !getUserConfig().isPremium() ||
             count >= getMessagesController().config.dialogFiltersLimitPremium.get()
@@ -898,6 +974,8 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
     private static final int VIEW_TYPE_BUTTON = 4;
     private static final int VIEW_TYPE_FILTER_SUGGESTION = 5;
     private static final int VIEW_TYPE_CHECK = 6;
+    private static final int VIEW_TYPE_MILLIY = 7; // Milliygram jildi (yoqish/o'chirish) yoki yashirin jildlar
+    private static final int VIEW_TYPE_MILLIY_OTHER = 8; // akkauntdagi yashirin jild + «Qo'shish»
 
     private int shiftDp = -4;
 
@@ -910,6 +988,14 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         MessagesController.DialogFilter filter;
         int filterColor;
         TLRPC.TL_dialogFilterSuggested suggested;
+        int milliy = -1; // VIEW_TYPE_MILLIY: virtual jild turi, -1 — yashirin jildlar
+        int count; // yashirin jildlar soni (o'zgarsa qator qayta chiziladi)
+
+        public static ItemInner asMilliy(int type) {
+            ItemInner i = new ItemInner(VIEW_TYPE_MILLIY);
+            i.milliy = type;
+            return i;
+        }
 
         public static ItemInner asHeader(CharSequence text) {
             ItemInner i = new ItemInner(VIEW_TYPE_HEADER);
@@ -940,6 +1026,11 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             i.suggested = suggested;
             return i;
         }
+        public static ItemInner asOther(MessagesController.DialogFilter filter) {
+            ItemInner i = new ItemInner(VIEW_TYPE_MILLIY_OTHER);
+            i.filter = filter;
+            return i;
+        }
         public static ItemInner asCheck(CharSequence text) {
             ItemInner i = new ItemInner(VIEW_TYPE_CHECK);
             i.text = text;
@@ -963,7 +1054,10 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                     return false;
                 }
             }
-            if (viewType == VIEW_TYPE_FILTER) {
+            if (viewType == VIEW_TYPE_MILLIY && (milliy != other.milliy || count != other.count)) {
+                return false;
+            }
+            if (viewType == VIEW_TYPE_FILTER || viewType == VIEW_TYPE_MILLIY_OTHER) {
                 if ((filter == null) != (other.filter == null)) {
                     return false;
                 }
@@ -994,7 +1088,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int type = holder.getItemViewType();
-            return type != VIEW_TYPE_SHADOW && type != VIEW_TYPE_HEADER && type != VIEW_TYPE_FILTER_SUGGESTION && type != VIEW_TYPE_HINT;
+            return type != VIEW_TYPE_SHADOW && type != VIEW_TYPE_HEADER && type != VIEW_TYPE_FILTER_SUGGESTION && type != VIEW_TYPE_MILLIY_OTHER && type != VIEW_TYPE_HINT;
         }
 
         @Override
@@ -1031,6 +1125,12 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                                 presentFragment(new FilterCreateActivity(filter));
                             }
                         });
+                        options.add(R.drawable.msg_emoji_cat, LocaleController.getString(R.string.MilliyFolderIcon), () -> org.telegram.milliy.MilliyFolders.chooseIcon(FiltersSetupActivity.this, filter));
+                        if (org.telegram.milliy.MilliyFolders.isHidden(currentAccount, filter.id)) {
+                            options.add(R.drawable.msg_message, LocaleController.getString(R.string.MilliyFolderShow), () -> org.telegram.milliy.MilliyFolders.unhideAndNotify(currentAccount, filter.id));
+                        } else {
+                            options.add(R.drawable.msg_archive, LocaleController.getString(R.string.MilliyFolderHide), () -> org.telegram.milliy.MilliyFolders.hide(currentAccount, filter.id));
+                        }
                         options.add(R.drawable.msg_delete, LocaleController.getString(R.string.FilterDeleteItem), true, () -> {
                             if (filter.isChatlist()) {
                                 FolderBottomSheet.showForDeletion(FiltersSetupActivity.this, filter.id, success -> {
@@ -1086,9 +1186,23 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 case VIEW_TYPE_BUTTON:
                     view = new TextCell(mContext);
                     break;
+                case VIEW_TYPE_MILLIY:
+                    view = new org.telegram.ui.Cells.TextCell(mContext, 20, false, true, null); // kalit (Switch) bilan: 13.x da TextCell uni o'zi yaratmaydi
+                    break;
                 case VIEW_TYPE_CHECK:
                     view = new TextCheckCell(mContext);
                     break;
+                case VIEW_TYPE_MILLIY_OTHER: {
+                    SuggestedFilterCell otherCell = new SuggestedFilterCell(mContext);
+                    otherCell.setAddOnClickListener(v -> {
+                        if (otherCell.milliyFilter != null) {
+                            org.telegram.milliy.MilliyFolders.addToTabs(currentAccount, otherCell.milliyFilter);
+                            updateRows(true);
+                        }
+                    });
+                    view = otherCell;
+                    break;
+                }
                 case VIEW_TYPE_FILTER_SUGGESTION:
                 default:
                     SuggestedFilterCell suggestedFilterCell = new SuggestedFilterCell(mContext);
@@ -1208,6 +1322,26 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                     filterCell.setFilter(item.suggested, divider);
                     break;
                 }
+                case VIEW_TYPE_MILLIY_OTHER: {
+                    SuggestedFilterCell otherCell = (SuggestedFilterCell) holder.itemView;
+                    otherCell.setMilliyFilter(item.filter, org.telegram.milliy.MilliyFolders.labelWithIcon(currentAccount, item.filter, item.filter.name),
+                            LocaleController.getString(R.string.MilliyOtherFolderDesc), divider);
+                    break;
+                }
+                case VIEW_TYPE_MILLIY: {
+                    org.telegram.ui.Cells.TextCell cell = (org.telegram.ui.Cells.TextCell) holder.itemView;
+                    if (item.milliy >= 0) {
+                        cell.setTextAndCheckAndIcon(LocaleController.getString(org.telegram.milliy.MilliyAdminFolders.NAMES[item.milliy]),
+                                org.telegram.milliy.MilliyAdminFolders.enabled(item.milliy), org.telegram.milliy.MilliyAdminFolders.ICONS[item.milliy], divider);
+                    } else if (item.milliy == -2) {
+                        cell.setTextAndCheckAndIcon(LocaleController.getString(R.string.MilliyFoldersStrict),
+                                org.telegram.milliy.MilliyFolders.isStrict(currentAccount), R.drawable.msg_folders, false);
+                    } else {
+                        cell.setTextAndValueAndIcon(LocaleController.getString(R.string.MilliyHiddenFolders),
+                                String.valueOf(item.count), R.drawable.msg_archive, divider);
+                    }
+                    break;
+                }
             }
         }
 
@@ -1236,9 +1370,12 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             from.filter.order = to.filter.order;
             to.filter.order = temp;
             ArrayList<MessagesController.DialogFilter> filters = getMessagesController().dialogFilters;
-            try {
-                filters.set(fromPosition - filtersStartPosition, to.filter);
-                filters.set(toPosition - filtersStartPosition, from.filter);
+            try { // Milliygram: ro'yxatda hamma jild bo'lmasligi mumkin — o'rinni jildning o'zidan topamiz
+                int fi = filters.indexOf(from.filter), ti = filters.indexOf(to.filter);
+                if (fi >= 0 && ti >= 0) {
+                    filters.set(fi, to.filter);
+                    filters.set(ti, from.filter);
+                }
             } catch (Exception ignore) {}
             orderChanged = true;
             updateRows(true);

@@ -340,7 +340,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);
-        addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
+        addView(telegramLogoView, LayoutHelper.createFrame(100, 22));
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;
@@ -1627,7 +1627,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                     if (index > 0) {
                         name = name.substring(0, index);
                     }
-                    if (user.verified) {
+                    if (org.telegram.milliy.MilliyBadges.of(user) != 0) { // Milliygram belgisi
+                        CharSequence text = Emoji.replaceEmoji(name, textView.getPaint().getFontMetricsInt(), false);
+                        textView.setText(text);
+                        textView.setRightDrawable(new org.telegram.milliy.MilliyBadges.BadgeDrawable(org.telegram.milliy.MilliyBadges.of(user)));
+                    } else if (user.verified) {
                         if (verifiedDrawable == null) {
                             verifiedDrawable = createVerifiedDrawable();
                         }

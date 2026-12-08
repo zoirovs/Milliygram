@@ -547,6 +547,9 @@ public class LocaleController {
         }
     }
 
+    public static final String MILLIY_UZ_CYRL = "uz_cyrl";
+    public static final String MILLIY_UZ_NEW = "uz_new"; // yangi o'zbek lotin alifbosi (ö, ğ, ş, ç)
+
     private boolean loadingRemoteLanguages;
 
     public ArrayList<LocaleInfo> languages = new ArrayList<>();
@@ -575,7 +578,7 @@ public class LocaleController {
         addRules(new String[]{"bem", "brx", "da", "de", "el", "en", "eo", "es", "et", "fi", "fo", "gl", "he", "iw", "it", "nb",
                 "nl", "nn", "no", "sv", "af", "bg", "bn", "ca", "eu", "fur", "fy", "gu", "ha", "is", "ku",
                 "lb", "ml", "mr", "nah", "ne", "om", "or", "pa", "pap", "ps", "so", "sq", "sw", "ta", "te",
-                "tk", "ur", "zu", "mn", "gsw", "chr", "rm", "pt", "an", "ast"}, new PluralRules_One());
+                "tk", "ur", "zu", "mn", "gsw", "chr", "rm", "pt", "an", "ast", "uz"}, new PluralRules_One());
         addRules(new String[]{"cs", "sk"}, new PluralRules_Czech());
         addRules(new String[]{"ff", "fr", "kab"}, new PluralRules_French());
         addRules(new String[]{"ru", "uk", "be"}, new PluralRules_Balkan());
@@ -687,6 +690,36 @@ public class LocaleController {
         languages.add(localeInfo);
         languagesDict.put(localeInfo.shortName, localeInfo);
 
+        // Milliygram: o'zbek tili (lotin va kirill) ilova ichida
+        localeInfo = new LocaleInfo();
+        localeInfo.name = "Oʻzbek";
+        localeInfo.nameEnglish = "Uzbek";
+        localeInfo.shortName = localeInfo.pluralLangCode = "uz";
+        localeInfo.pathToFile = null;
+        localeInfo.builtIn = true;
+        languages.add(localeInfo);
+        languagesDict.put(localeInfo.shortName, localeInfo);
+
+        localeInfo = new LocaleInfo();
+        localeInfo.name = "Ўзбек";
+        localeInfo.nameEnglish = "Uzbek (Cyrillic)";
+        localeInfo.shortName = MILLIY_UZ_CYRL;
+        localeInfo.pluralLangCode = "uz";
+        localeInfo.pathToFile = null;
+        localeInfo.builtIn = true;
+        languages.add(localeInfo);
+        languagesDict.put(localeInfo.shortName, localeInfo);
+
+        localeInfo = new LocaleInfo();
+        localeInfo.name = "Özbek (yangi lotin)";
+        localeInfo.nameEnglish = "Uzbek (new Latin)";
+        localeInfo.shortName = MILLIY_UZ_NEW;
+        localeInfo.pluralLangCode = "uz";
+        localeInfo.pathToFile = null;
+        localeInfo.builtIn = true;
+        languages.add(localeInfo);
+        languagesDict.put(localeInfo.shortName, localeInfo);
+
         loadOtherLanguages();
         if (remoteLanguages.isEmpty()) {
             AndroidUtilities.runOnUIThread(() -> loadRemoteLanguages(UserConfig.selectedAccount));
@@ -742,6 +775,9 @@ public class LocaleController {
                 }
             }
 
+            if (currentInfo == null) {
+                currentInfo = getLanguageFromDict("uz"); // Milliygram: birinchi ochilishda o'zbekcha
+            }
             if (currentInfo == null && systemDefaultLocale.getLanguage() != null) {
                 currentInfo = getLanguageFromDict(systemDefaultLocale.getLanguage());
             }
@@ -1366,6 +1402,11 @@ public class LocaleController {
             } else {
                 newLocale = new Locale(args[0], args[1]);
             }
+            if (MILLIY_UZ_CYRL.equals(localeInfo.shortName)) {
+                newLocale = new Locale.Builder().setLanguage("uz").setScript("Cyrl").build();
+            } else if (MILLIY_UZ_NEW.equals(localeInfo.shortName)) {
+                newLocale = new Locale.Builder().setLanguage("uz").setScript("Latn").build(); // values-b+uz+Latn
+            }
             if (override) {
                 languageOverride = localeInfo.shortName;
 
@@ -1473,6 +1514,23 @@ public class LocaleController {
         final String value = getStringV2(key, res, fallback);
         if (value == null) {
             return "LOC_ERR:" + key;
+        }
+        return milliyBrand(res, value);
+    }
+
+    /** Milliygram: serverdagi til paketi ilova nomini qaytarib qo'ymasin. */
+    private static String milliyBrand(int res, String value) {
+        if (res == R.string.AppName || res == R.string.Page1Title || res == R.string.TelegramVersion
+                || res == R.string.Page2Message || res == R.string.Page3Message || res == R.string.Page4Message
+                || res == R.string.Page5Message || res == R.string.Page6Message || res == R.string.ContactsPermissionAlert) {
+            return value.replace("Telegram", "Milliygram").replace("Телеграм", "Миллийграм").replace("ТЕЛЕГРАМ", "МИЛЛИЙГРАМ");
+        }
+        // Ruxsat so'rovlari: «**Telegram** ... ruxsat kerak». Kod Telegram ilovasiga borgani haqidagi matn tegilmaydi.
+        if (res != R.string.SentAppCode && res != R.string.SentAppCodeWithPhone && value.contains("**Telegram**")) {
+            return value.replace("**Telegram**", "**Milliygram**");
+        }
+        if (res != R.string.SentAppCode && res != R.string.SentAppCodeWithPhone && value.contains("**Телеграм**")) {
+            return value.replace("**Телеграм**", "**Миллийграм**"); // kirill paketi
         }
         return value;
     }
@@ -1652,10 +1710,11 @@ public class LocaleController {
 
     private static String formatString(String key, String fallback, int res, Object... args) {
         try {
-            final String value = getInstance().getStringV2(key, res, fallback);
+            String value = getInstance().getStringV2(key, res, fallback);
             if (value == null) {
                 return "LOC_ERR: " + key;
             }
+            value = milliyBrand(res, value);
 
             if (getInstance().currentLocale != null) {
                 return String.format(getInstance().currentLocale, value, args);

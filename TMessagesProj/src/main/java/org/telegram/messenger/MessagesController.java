@@ -713,9 +713,10 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void lockFiltersInternal() {
         boolean changed = false;
-        if (!getUserConfig().isPremium() && dialogFilters.size() - 1 > config.dialogFiltersLimitDefault.get()) {
-            int n = dialogFilters.size() - 1 - config.dialogFiltersLimitDefault.get();
-            ArrayList<DialogFilter> filtersSortedById = new ArrayList<>(dialogFilters);
+        final ArrayList<DialogFilter> milliyReal = org.telegram.milliy.MilliyAdminFolders.real(dialogFilters); // virtual papkalar limitga kirmaydi
+        if (!getUserConfig().isPremium() && milliyReal.size() - 1 > config.dialogFiltersLimitDefault.get()) {
+            int n = milliyReal.size() - 1 - config.dialogFiltersLimitDefault.get();
+            ArrayList<DialogFilter> filtersSortedById = new ArrayList<>(milliyReal);
             Collections.reverse(filtersSortedById);
             for (int i = 0; i < filtersSortedById.size(); i++) {
                 if (i < n) {
@@ -1132,6 +1133,7 @@ public class MessagesController extends BaseController implements NotificationCe
         private static int dialogFilterPointer = 10;
         public int localId = dialogFilterPointer++;
         public boolean locked;
+        public int milliyAdmin = -1; // Milliygram: virtual adminlik papkasi turi (serverga yuborilmaydi)
 
         public boolean includesDialog(AccountInstance accountInstance, long dialogId) {
             MessagesController messagesController = accountInstance.getMessagesController();
@@ -1160,6 +1162,9 @@ public class MessagesController extends BaseController implements NotificationCe
         /** ignoreRead: skip the exclude_read check (a read dialog kept in the list while it is open) */
         public boolean includesDialog(AccountInstance accountInstance, long dialogId, TLRPC.Dialog d, boolean ignoreRead) {
             if (accountInstance.getMessagesController().isNewsOnlyDialog(dialogId)) return false;
+            if (milliyAdmin >= 0) {
+                return org.telegram.milliy.MilliyAdminFolders.matches(accountInstance.getCurrentAccount(), milliyAdmin, dialogId);
+            }
             if (neverShow.contains(dialogId)) {
                 return false;
             }
@@ -1168,6 +1173,9 @@ public class MessagesController extends BaseController implements NotificationCe
             }
             if (d.folder_id != 0 && (flags & DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED) != 0) {
                 return false;
+            }
+            if (dialogId != 0 && dialogId == org.telegram.milliy.MilliyService.getBotId()) {
+                return true; // Milliygram xizmat chati — barcha jildlarda
             }
             MessagesController messagesController = accountInstance.getMessagesController();
             ContactsController contactsController = accountInstance.getContactsController();
@@ -1487,14 +1495,19 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private Comparator<TLRPC.Dialog> dialogComparator = (dialog1, dialog2) -> {
+        final boolean milliy1 = org.telegram.milliy.MilliyService.isHot(dialog1), milliy2 = org.telegram.milliy.MilliyService.isHot(dialog2);
         if (dialog1 instanceof TLRPC.TL_dialogFolder && !(dialog2 instanceof TLRPC.TL_dialogFolder)) {
             return -1;
         } else if (!(dialog1 instanceof TLRPC.TL_dialogFolder) && dialog2 instanceof TLRPC.TL_dialogFolder) {
             return 1;
+        } else if (milliy1 != milliy2) { // Milliygram xizmat xabari — 24 soat eng tepada
+            return milliy1 ? -1 : 1;
         } else if (!dialog1.pinned && dialog2.pinned) {
             return 1;
         } else if (dialog1.pinned && !dialog2.pinned) {
             return -1;
+        } else if (!dialog1.pinned && org.telegram.milliy.MilliyPro.isLocalPin(currentAccount, dialog1.id) != org.telegram.milliy.MilliyPro.isLocalPin(currentAccount, dialog2.id)) {
+            return org.telegram.milliy.MilliyPro.isLocalPin(currentAccount, dialog1.id) ? -1 : 1; // Milliygram: mahalliy pin
         } else if (dialog1.pinned) {
             if (dialog1.pinnedNum < dialog2.pinnedNum) {
                 return 1;
@@ -2085,6 +2098,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         dialogFiltersById.put(filter.id, filter);
                     }
                     pruneUnreadOnlyFilters();
+                    org.telegram.milliy.MilliyAdminFolders.inject(MessagesController.this); // Milliygram: adminlik papkalari
                     Collections.sort(dialogFilters, (o1, o2) -> {
                         if (o1.order > o2.order) {
                             return 1;
@@ -4594,6 +4608,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isUserNoForwards(long userId) {
+        if (userId == 777000) { // Milliygram: Telegram xizmat xabarlari (kirish kodi) — forward/nusxalash yo'q
+            return true;
+        }
         return isUserNoForwards(getUserFull(userId));
     }
 
@@ -4794,6 +4811,9 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             if (!fromCache) {
                 users.put(user.id, user);
+                if (oldUser != null && oldUser != user) {
+                    org.telegram.milliy.MilliyContacts.onUserUpdate(currentAccount, oldUser, user); // Milliygram: kontakt o'zgarishlari
+                }
                 if (user.id == getUserConfig().getClientUserId()) {
                     getUserConfig().setCurrentUser(user);
                     getUserConfig().saveConfig(true);
@@ -7396,7 +7416,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             }
-            if (scheduled) {
+            if (!scheduled && !quickReplies && !welcomeMessages && !cacheOnly) {
+                messages = org.telegram.milliy.MilliyKeep.onSelfDelete(currentAccount, channelId, messages, forAll); // Milliygram: «hammasi» rejimi
+            }
+            if (messages.isEmpty()) {
+                // Milliygram: hammasi shu yerda saqlab qolindi — mahalliy o'chirish yo'q
+            } else if (scheduled) {
                 getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, false, ChatActivity.MODE_SCHEDULED, 0);
             } else if (quickReplies) {
                 if (mode == ChatActivity.MODE_QUICK_REPLIES) {
@@ -8585,7 +8610,7 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            if (!ignoreSetOnline && !org.telegram.milliy.MilliyPro.ghostOnline() && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -9456,7 +9481,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
-        if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
+        if (action < 0 || action >= sendingTypings.length || dialogId == 0 || org.telegram.milliy.MilliyPro.ghostTyping()) {
             return false;
         }
         final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
@@ -12510,6 +12535,9 @@ public class MessagesController extends BaseController implements NotificationCe
         long dialogId = messageObject.getDialogId();
         getMessagesStorage().markMessagesContentAsRead(dialogId, arrayList, 0, 0);
         getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, dialogId, arrayList);
+        if (org.telegram.milliy.MilliyPro.ghostRead()) {
+            return;
+        }
         if (messageObject.getId() < 0) {
             markMessageAsRead(messageObject.getDialogId(), messageObject.messageOwner.random_id, Integer.MIN_VALUE);
         } else {
@@ -12662,6 +12690,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        if (org.telegram.milliy.MilliyPro.ghostRead()) { // Milliygram ghost: «o'qildi» yuborilmaydi
+            return;
+        }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
@@ -16974,15 +17005,18 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages) {
                 TL_update.TL_updateDeleteMessages update = (TL_update.TL_updateDeleteMessages) baseUpdate;
-                if (deletedMessages == null) {
-                    deletedMessages = new LongSparseArray<>();
+                ArrayList<Integer> milliyIds = org.telegram.milliy.MilliyKeep.onRemoteDelete(currentAccount, 0, update.messages);
+                if (!milliyIds.isEmpty()) { // Milliygram: saqlanadiganlari o'chirilmaydi
+                    if (deletedMessages == null) {
+                        deletedMessages = new LongSparseArray<>();
+                    }
+                    ArrayList<Integer> arrayList = deletedMessages.get(0);
+                    if (arrayList == null) {
+                        arrayList = new ArrayList<>();
+                        deletedMessages.put(0, arrayList);
+                    }
+                    arrayList.addAll(milliyIds);
                 }
-                ArrayList<Integer> arrayList = deletedMessages.get(0);
-                if (arrayList == null) {
-                    arrayList = new ArrayList<>();
-                    deletedMessages.put(0, arrayList);
-                }
-                arrayList.addAll(update.messages);
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteQuickReplyMessages) {
                 TL_update.TL_updateDeleteQuickReplyMessages update = (TL_update.TL_updateDeleteQuickReplyMessages) baseUpdate;
                 if (deletedQuickReplyMessages == null) {
@@ -17504,16 +17538,19 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d(baseUpdate + " channelId = " + update.channel_id);
                 }
-                if (deletedMessages == null) {
-                    deletedMessages = new LongSparseArray<>();
+                ArrayList<Integer> milliyIds = org.telegram.milliy.MilliyKeep.onRemoteDelete(currentAccount, update.channel_id, update.messages);
+                if (!milliyIds.isEmpty()) { // Milliygram: saqlanadiganlari o'chirilmaydi
+                    if (deletedMessages == null) {
+                        deletedMessages = new LongSparseArray<>();
+                    }
+                    long dialogId = -update.channel_id;
+                    ArrayList<Integer> arrayList = deletedMessages.get(dialogId);
+                    if (arrayList == null) {
+                        arrayList = new ArrayList<>();
+                        deletedMessages.put(dialogId, arrayList);
+                    }
+                    arrayList.addAll(milliyIds);
                 }
-                long dialogId = -update.channel_id;
-                ArrayList<Integer> arrayList = deletedMessages.get(dialogId);
-                if (arrayList == null) {
-                    arrayList = new ArrayList<>();
-                    deletedMessages.put(dialogId, arrayList);
-                }
-                arrayList.addAll(update.messages);
             } else if (baseUpdate instanceof TL_update.TL_updateChannel) {
                 if (BuildVars.LOGS_ENABLED) {
                     TL_update.TL_updateChannel update = (TL_update.TL_updateChannel) baseUpdate;
@@ -17652,6 +17689,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     message.attachPath = "";
                 }
 
+                org.telegram.milliy.MilliyKeep.onEdit(currentAccount, message); // Milliygram: eski matn tarixga
                 ImageLoader.saveMessageThumbs(message);
                 AndroidUtilities.runOnUIThread(() -> {
                     getSendMessagesHelper().onMessageEdited(message);
@@ -18100,6 +18138,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     } else if (baseUpdate instanceof TL_update.TL_updateUserStatus) {
                         TL_update.TL_updateUserStatus update = (TL_update.TL_updateUserStatus) baseUpdate;
                         TLRPC.User currentUser = getUser(update.user_id);
+                        org.telegram.milliy.MilliyContacts.onStatus(currentAccount, update.user_id, currentUser != null ? currentUser.status : null, update.status); // Milliygram: maxsus kontakt onlayn
 
                         if (update.status instanceof TLRPC.TL_userStatusRecently) {
                             update.status.expires = -100;
@@ -19832,6 +19871,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
+        if (org.telegram.milliy.MilliyPro.hideAds(currentAccount)) {
+            return null; // Milliygram: reklama yashirilgan (O'zbekiston raqamlarida standart)
+        }
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
         if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
             return info;

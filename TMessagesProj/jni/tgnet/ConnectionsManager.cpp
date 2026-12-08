@@ -21,6 +21,7 @@
 #include <cinttypes>
 #include "ConnectionsManager.h"
 #include "EngineHost.h"
+#include <mutex>
 #include "DownloadRequestBudget.h"
 #include "FileLog.h"
 #include "EventObject.h"
@@ -137,25 +138,29 @@ ConnectionsManager::~ConnectionsManager() {
     pthread_mutex_destroy(&mutex);
 }
 
+// Milliygram: akkaunt joylari kerak bo'lgandagina yaratiladi (MAX_ACCOUNT_COUNT=50 bo'lsa ham
+// bo'sh joylar xotira va oqim yemaydi). G'oya MSgram'dan (GPL-2.0).
+static ConnectiosManagerDelegate *(*connectionsManagerDelegateFactory)() = nullptr;
+
+void ConnectionsManager::setDelegateFactory(ConnectiosManagerDelegate *(*factory)()) {
+    connectionsManagerDelegateFactory = factory;
+}
+
 ConnectionsManager& ConnectionsManager::getInstance(int32_t instanceNum) {
-    switch (instanceNum) {
-        case 0:
-            static ConnectionsManager instance0(0);
-            return instance0;
-        case 1:
-            static ConnectionsManager instance1(1);
-            return instance1;
-        case 2:
-            static ConnectionsManager instance2(2);
-            return instance2;
-        case 3:
-            static ConnectionsManager instance3(3);
-            return instance3;
-        case 4:
-        default:
-            static ConnectionsManager instance4(4);
-            return instance4;
+    static std::recursive_mutex instancesMutex;
+    static ConnectionsManager *instances[MAX_ACCOUNT_COUNT] = {};
+    if (instanceNum < 0 || instanceNum >= MAX_ACCOUNT_COUNT) {
+        instanceNum = 0;
     }
+    std::lock_guard<std::recursive_mutex> lock(instancesMutex);
+    ConnectionsManager *&slot = instances[instanceNum];
+    if (slot == nullptr) {
+        slot = new ConnectionsManager(instanceNum);
+        if (connectionsManagerDelegateFactory != nullptr) {
+            slot->setDelegate(connectionsManagerDelegateFactory());
+        }
+    }
+    return *slot;
 }
 
 int ConnectionsManager::callEvents(int64_t now) {

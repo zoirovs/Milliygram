@@ -203,6 +203,7 @@ public class MessageObject {
     public String emojiAnimatedStickerColor;
     public CharSequence messageText;
     public CharSequence messageTextShort;
+    private CharSequence milliyScriptOrig, milliyScriptConverted;
     public CharSequence messageTextForReply;
     public CharSequence linkDescription;
     public CharSequence caption;
@@ -9013,7 +9014,18 @@ public class MessageObject {
         if (type != TYPE_TEXT && type != TYPE_EMOJIS && type != TYPE_STORY_MENTION || messageOwner.peer_id == null || TextUtils.isEmpty(messageText) && !isBotPendingDraft) {
             return;
         }
+        // Milliygram: chat lotin/kirill rejimi. Entity'lar asl matnga qo'yiladi, keyin o'giriladi (spanlar siljiydi).
+        if (milliyScriptConverted != null && messageText == milliyScriptConverted && milliyScriptOrig != null) {
+            messageText = milliyScriptOrig;
+        }
+        final int milliyScript = org.telegram.milliy.MilliyChatScript.mode(currentAccount, getDialogId());
+        if (milliyScript != 0) {
+            milliyScriptOrig = new SpannableStringBuilder(messageText);
+        }
         boolean hasUrls = applyEntities();
+        if (milliyScript != 0) {
+            messageText = milliyScriptConverted = org.telegram.milliy.MilliyChatScript.convert(messageText, milliyScript);
+        }
         boolean noforwards = messageOwner != null && messageOwner.noforwards;
         if (!noforwards) {
             final long dialogId = getDialogId();

@@ -809,7 +809,11 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
     public void updateStatus(boolean verified, TLRPC.User user, TLRPC.Chat chat, boolean animated) {
         statusDrawable.center = LocaleController.isRTL;
-        if (isSpamMarked(user)) {
+        final int milliyBadge = org.telegram.milliy.MilliyBadges.of(chat, user);
+        if (milliyBadge != 0) {
+            statusDrawable.set(new org.telegram.milliy.MilliyBadges.BadgeDrawable(milliyBadge), animated);
+            statusDrawable.setColor(null);
+        } else if (isSpamMarked(user)) {
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         } else if (allowEmojiStatus && verified) {

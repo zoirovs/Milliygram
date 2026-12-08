@@ -319,6 +319,17 @@ public class DownloadController extends BaseController implements NotificationCe
             editor.putInt("currentRoamingPreset", currentRoamingPreset = 3);
             editor.commit();
         }
+        if (!preferences.getBoolean("milliy_autodl_off", false)) { // Milliygram: media standart holatda avtomatik yuklanmaydi (har akkauntda bir marta)
+            mobilePreset.enabled = false;
+            wifiPreset.enabled = false;
+            roamingPreset.enabled = false;
+            preferences.edit()
+                    .putString("mobilePreset", mobilePreset.toString())
+                    .putString("wifiPreset", wifiPreset.toString())
+                    .putString("roamingPreset", roamingPreset.toString())
+                    .putBoolean("milliy_autodl_off", true)
+                    .commit();
+        }
 
         AndroidUtilities.runOnUIThread(() -> {
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileLoadFailed);
@@ -607,6 +618,9 @@ public class DownloadController extends BaseController implements NotificationCe
     }
 
     public boolean canDownloadMedia(MessageObject messageObject) {
+        if (messageObject != null && messageObject.getDocument() != null && !org.telegram.milliy.MilliyShield.canDownload(messageObject.getDocument(), messageObject)) {
+            return false; // Milliygram: APK avtomatik yuklanmaydi
+        }
         if (messageObject.type == MessageObject.TYPE_STORY) {
             if (!SharedConfig.isAutoplayVideo()) return false;
             TLRPC.TL_messageMediaStory mediaStory = (TLRPC.TL_messageMediaStory) MessageObject.getMedia(messageObject);
