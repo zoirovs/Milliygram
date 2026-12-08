@@ -100,14 +100,18 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      * The first two pages follow the news_feed app config: News, Chats when it lets this user have News; Chats, Contacts
      * when it doesn't. The app starts at Chats either way ({@link #getStartPosition}).
      */
+    // Milliygram (08.12.2026): pastda Yangiliklar | Reels | Chatlar | Sozlamalar.
+    // 1-sahifa (upstream'da Qo'ng'iroqlar/Sozlamalar) — Reels; 3-sahifa (upstream'da Profil) — Sozlamalar, tugmasida avatar.
+    // Profil, Kontaktlar va Qo'ng'iroqlar — Sozlamalar ichida.
     private int positionChats() {
-        return newsTabShown ? 1 : 0;
+        return 2;
     }
     private int positionNewsOrContacts() {
-        return newsTabShown ? 0 : 1;
+        return 0;
     }
-    /** Settings, or Calls when the user asked for that tab; with News there is no Calls tab. */
-    private static final int POSITION_CALLS_OR_SETTINGS = 2;
+    /** Milliygram: Reels sahifasi (INDEX_SETTINGS tugmasi). */
+    private static final int POSITION_CALLS_OR_SETTINGS = 1;
+    /** Milliygram: Sozlamalar sahifasi (avatar tugmasi). */
     private static final int POSITION_PROFILE = 3;
 
     private static final int INDEX_CHATS = 0;
@@ -118,7 +122,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int INDEX_PROFILE = 5;
 
     /** The tabs left to right: News before Chats, Contacts after it (only one of the two is shown). */
-    private static final int[] TABS_ORDER = {INDEX_NEWS, INDEX_CHATS, INDEX_CONTACTS, INDEX_SETTINGS, INDEX_CALLS, INDEX_PROFILE};
+    private static final int[] TABS_ORDER = {INDEX_NEWS, INDEX_SETTINGS, INDEX_CALLS, INDEX_CHATS, INDEX_CONTACTS, INDEX_PROFILE}; // Milliygram: Reels Chatlardan oldin
 
     private int indexToPosition(int index) {
         switch (index) {
@@ -377,9 +381,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle);
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
-        tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
+        tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.REELS, R.string.MilliyReels); // Milliygram: Reels
         tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
-        tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
+        tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.Settings); // Milliygram: Sozlamalar = Profil, tugmada avatar
         tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
@@ -794,9 +798,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
             checkReplacedFragments(true);
-            if (currentPosition != POSITION_PROFILE) {
-                dropFragmentAtPosition(POSITION_PROFILE);
-            }
+            // Milliygram: Sozlamalar sahifasi saqlanadi (upstream Profil sahifasini tashlab yuborardi)
             if (pendingFolderId != null && currentPosition == positionChats() && dialogsActivity != null) {
                 dialogsActivity.scrollToFolder(pendingFolderId);
                 pendingFolderId = null;
@@ -878,6 +880,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             args.putBoolean("hasMainTabs", true);
             return new ContactsActivity(args);
         } else if (position == POSITION_CALLS_OR_SETTINGS) {
+            if (true) { // Milliygram: Reels
+                Bundle args = new Bundle();
+                args.putBoolean("hasMainTabs", true);
+                return new org.telegram.milliy.MilliyReelsActivity(args);
+            }
             if (callsTabShown) {
                 Bundle args = new Bundle();
                 args.putBoolean("needFinishFragment", false);
@@ -894,6 +901,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             dialogsActivity.setMainTabsActivityController(new MainTabsActivityControllerImpl());
             return dialogsActivity;
         } else if (position == POSITION_PROFILE) {
+            if (true) { // Milliygram: Sozlamalar (Profil ham shu yerda)
+                Bundle args = new Bundle();
+                args.putBoolean("hasMainTabs", true);
+                return new SettingsActivity(args);
+            }
             Bundle args = new Bundle();
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             args.putBoolean("my_profile", true);
@@ -1219,7 +1231,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         final float animatedPosition = viewPager.getPositionAnimated();
-        final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
+        final float isProfile = 0f; // Milliygram: 3-sahifa Profil emas, Sozlamalar — pastki soya oddiy
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
         if (tabletLayout) {

@@ -157,6 +157,8 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     private boolean savingCategories, destroyed, categoriesLoading, categoriesError, categoriesSaved;
     private int lastFontSize = SharedConfig.fontSize;
     private ViewPagerFixed pager;
+    /** Milliygram: Premium bo'lmasa — bitta sahifa «Obunalarim», telefonda yig'iladi (MilliyFeed). */
+    private final boolean milliyLocal = org.telegram.milliy.MilliyFeed.local(org.telegram.messenger.UserConfig.selectedAccount);
     private FilterTabsView tabs;
     // The chat list's search pill under the header; it scrolls away with the feed and opens the search mode.
     private FragmentSearchField searchField;
@@ -236,14 +238,15 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.channelNewsUpdated) {
-            loadFeed(1, true);
+            loadFeed(milliyLocal ? 0 : 1, true);
         } else if (id == NotificationCenter.didReceiveNewMessages) {
             long dialogId = (Long) args[0];
             if ((Boolean) args[2] || (Integer) args[3] != 0 || dialogId >= 0) return;
             // Added includes every subscribed broadcast channel, not only in_news ones.
             TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
             if (!ChatObject.isChannelAndNotMegaGroup(chat) || ChatObject.isNotInChat(chat)) return;
-            FeedState state = feeds[1];
+            final int livePage = milliyLocal ? 0 : 1; // Milliygram: Premium'siz «Obunalarim» 0-sahifada
+            FeedState state = feeds[livePage];
             // An unloaded or refreshing feed will fetch these posts from the server.
             if (!state.loaded || state.loading && state.refreshing) return;
             ArrayList<MessageObject> messages = (ArrayList<MessageObject>) args[1];
@@ -276,12 +279,12 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                         state.list.layoutManager.scrollToPositionWithOffset(anchorPos + insertedRows, anchorTop);
                     }
                     updateSearchField();
-                    updateNewPostsPill(1, true);
+                    updateNewPostsPill(livePage, true);
                 } else {
                     update(state);
                 }
                 trimFeedToCacheLimit(state);
-                saveFeedCache(1);
+                saveFeedCache(livePage);
             }
         }
     }
@@ -382,7 +385,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         };
         pager.setAllowDisallowInterceptTouch(false);
         pager.setAdapter(new ViewPagerFixed.Adapter() {
-            @Override public int getItemCount() { return 2; }
+            @Override public int getItemCount() { return milliyLocal ? 1 : 2; } // Milliygram: Premium'siz faqat «Obunalarim»
             @Override public int getItemViewType(int position) { return position; }
             @Override public View createView(int viewType) {
                 FeedState state = feeds[viewType];
@@ -909,7 +912,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         update(state);
         if (refresh) requestAds(page);
         TLObject request;
-        if (page == 0 || page == SEARCH) {
+        if ((page == 0 && !milliyLocal) || page == SEARCH) {
             TL_feed.TL_feed_getForYou req = new TL_feed.TL_feed_getForYou();
             req.limit = PAGE_SIZE;
             if (page == SEARCH) req.query = query;
@@ -920,7 +923,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             req.offset_position = refresh ? null : state.offset;
             request = req;
         }
-        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+        int requestId = org.telegram.milliy.MilliyFeed.send(currentAccount, request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (destroyed) return;
             state.loading = false;
             if (state.refreshPending) {
@@ -1104,6 +1107,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (state.readRunnable != null) AndroidUtilities.cancelRunOnUIThread(state.readRunnable);
         AndroidUtilities.runOnUIThread(state.readRunnable = () -> {
             state.readRunnable = null;
+            if (milliyLocal) return; // Milliygram: o'qilganlik faqat telefonda
             TL_feed.TL_feed_readFeed req = new TL_feed.TL_feed_readFeed();
             req.max_position = state.readPosition;
             getConnectionsManager().sendRequest(req, (response, error) -> {
@@ -1179,7 +1183,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     }
 
     private void loadCategories() {
-        if (categoriesLoading || destroyed) return;
+        if (categoriesLoading || destroyed || milliyLocal) return; // Milliygram: Premium'siz qiziqishlar yo'q
         categoriesLoading = true;
         categoriesError = false;
         int id = getConnectionsManager().sendRequest(new TL_feed.TL_feed_getInterestCategories(), (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -1815,6 +1819,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
 
     /** The tab's next ads, asked for alongside its posts (a no-op while some wait or the server had none this session). */
     private void requestAds(int page) {
+        if (milliyLocal) return; // Milliygram: telefonda yig'ilgan tasmada reklama yo'q
         NewsAds.Queue queue = adQueue(page);
         if (queue == null || destroyed || NewsAds.getDesign() == NewsAds.DESIGN_OFF) return;
         queue.load(classGuid, () -> {
@@ -2969,8 +2974,12 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 return !searching;
             }
         });
-        view.addTab(0, 0, getString(R.string.NewsForYou), false, false, false);
-        view.addTab(1, 1, getString(R.string.Added), false, false, false);
+        if (milliyLocal) {
+            view.addTab(0, 0, getString(R.string.MilliyNewsSubscriptions), false, false, false); // Milliygram
+        } else {
+            view.addTab(0, 0, getString(R.string.NewsForYou), false, false, false);
+            view.addTab(1, 1, getString(R.string.Added), false, false, false);
+        }
         view.finishAddingTabs(false);
         view.selectTabWithId(0, 1f);
         return view;
@@ -3106,7 +3115,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (state.openRefreshInFlight || state.loading) return;
         state.openRefreshInFlight = true;
         TLObject request;
-        if (page == 0) {
+        if (page == 0 && !milliyLocal) {
             TL_feed.TL_feed_getForYou req = new TL_feed.TL_feed_getForYou();
             req.limit = PAGE_SIZE;
             request = req;
@@ -3116,7 +3125,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             req.offset_position = null;
             request = req;
         }
-        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+        int requestId = org.telegram.milliy.MilliyFeed.send(currentAccount, request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (destroyed) return;
             state.openRefreshInFlight = false;
             if (state.loading && state.refreshing) return;

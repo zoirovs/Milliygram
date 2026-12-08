@@ -22038,6 +22038,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     /** The news_feed app config: the News main tab offered to this user (else Contacts, and the optional Calls tab, as before it). */
     public boolean newsFeedAllowed() {
+        if (true) return true; // Milliygram: Yangiliklar hammaga (Premium'siz — «Obunalarim» telefonda yig'iladi, MilliyFeed)
         final String v = config.newsFeed.get();
         if (v == null) return false;
         switch (v) {
@@ -22053,11 +22054,12 @@ public class MessagesController extends BaseController implements NotificationCe
 
     /** The Calls main tab takes the place of Settings: the user turned it on, and News are not there instead. */
     public boolean callsTabShown() {
-        return getUserConfig().showCallsTab && !newsFeedAllowed();
+        return false; // Milliygram: pastda Yangiliklar | Reels | Chatlar | Sozlamalar — Qo'ng'iroqlar Sozlamalar ichida
     }
 
     /** The speech_to_text app config: on-device speech recognition offered to this user. */
     public boolean speechToTextAllowed() {
+        if (true) return true; // Milliygram: ovoz→matn (telefonda, internetsiz) hammaga
         final String v = config.speechToText.get();
         if (v == null) return false;
         switch (v) {

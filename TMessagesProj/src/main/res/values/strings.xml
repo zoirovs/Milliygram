@@ -12716,4 +12716,12 @@
     <string name="MilliyBannedText">Bu kanal O\'zbekiston Respublikasi qonunchiligiga ko\'ra taqiqlangan materiallar ro\'yxatiga kiritilgan (Din ishlari bo\'yicha qo\'mita yoki vakolatli davlat organi qarori). Uni Milliygram\'da ochib bo\'lmaydi.</string>
     <string name="MilliyBannedLeftTitle">Kanaldan chiqarildingiz</string>
     <string name="MilliyBannedLeftText">Quyidagi kanallar O\'zbekiston Respublikasi qonunchiligiga ko\'ra taqiqlangan (Din ishlari bo\'yicha qo\'mita yoki vakolatli davlat organi qarori), shuning uchun a\'zolikdan chiqarildingiz:</string>
+<string name="MilliyReels">Reels</string>
+    <string name="MilliyReelsLoading">Istoriyalar yuklanmoqda…</string>
+    <string name="MilliyReelsEmpty">Hozircha istoriyalar yo\'q. Kontaktlaringiz va kanallaringiz istoriya qo\'yganda shu yerda chiqadi.</string>
+    <string name="MilliyReelsComment">Izoh</string>
+    <string name="MilliyReelsCommentHint">Izohingiz istoriya egasiga xabar bo\'lib boradi</string>
+    <string name="MilliyReelsCommentSent">Izoh yuborildi</string>
+    <string name="MilliyReelsLike">Layk</string>
+    <string name="MilliyNewsSubscriptions">Obunalarim</string>
 </resources>

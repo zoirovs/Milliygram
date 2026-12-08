@@ -810,6 +810,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        // Milliygram (08.12.2026): Sozlamalar = Profil bitta bo'lim (pastda alohida Profil tugmasi yo'q) — iOS'dagidek
+        // «Profilim», keyin Saqlanganlar, Qo'ng'iroqlar va Kontaktlar (pastki menyudan shu yerga ko'chdi).
+        if (hasMainTabs) {
+            items.add(SettingCell.Factory.of(120, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.msg_openprofile, getString(R.string.MyProfile)));
+            items.add(UItem.asShadow(null));
+            items.add(SettingCell.Factory.of(121, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg_saved, getString(R.string.SavedMessages)));
+            items.add(SettingCell.Factory.of(122, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_calls, getString(R.string.Calls)));
+            items.add(SettingCell.Factory.of(123, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.msg_contacts, getString(R.string.Contacts)));
+            items.add(UItem.asShadow(null));
+        }
+
         // Milliygram bo'limi: Hisoblardan keyin, Telegram sozlamalaridan oldin (ob-havo va valyuta — tepadagi panelda).
         // Chat jildlari, Hududim va Til — «Milliygram sozlamalari» ichida, eng tepada.
         items.add(UItem.asHeader("Milliygram"));
@@ -982,6 +993,29 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case 105:
                 presentFragment(new org.telegram.milliy.MilliyProActivity());
                 break;
+            case 120: { // Profilim
+                Bundle args = new Bundle();
+                args.putLong("user_id", getUserConfig().getClientUserId());
+                args.putBoolean("my_profile", true);
+                presentFragment(new ProfileActivity(args));
+                break;
+            }
+            case 121: { // Saqlangan xabarlar
+                Bundle args = new Bundle();
+                args.putLong("user_id", getUserConfig().getClientUserId());
+                presentFragment(new ChatActivity(args));
+                break;
+            }
+            case 122: { // Qo'ng'iroqlar
+                presentFragment(new CallLogActivity(new Bundle()));
+                break;
+            }
+            case 123: { // Kontaktlar
+                Bundle args = new Bundle();
+                args.putBoolean("needPhonebook", true);
+                presentFragment(new ContactsActivity(args));
+                break;
+            }
             case 111: // Qo'llab-quvvatlash guruhi
                 getMessagesController().openByUserName("milliygram_chat", this, 1);
                 break;
