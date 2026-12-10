@@ -198,16 +198,6 @@ public class MilliyProActivity extends BaseFragment {
     private void buildQuick() {
         header(R.string.MilliyQuickHeader);
         tilesView = null;
-        if (!MilliyPro.UZBEKGRAM) {
-            String adsT = LocaleController.getString(R.string.MilliyHideAds);
-            MilliyRow ads = newRow(adsT).setTexts(adsT, LocaleController.getString(R.string.MilliyHideAdsInfo)).setSwitch(MilliyPro.hideAds(currentAccount));
-            ads.setOnClickListener(v -> {
-                boolean nv = !MilliyPro.hideAds(currentAccount);
-                MilliyPro.setHideAds(currentAccount, nv);
-                ads.setChecked(nv);
-            });
-            addRow(ads, adsT + " " + LocaleController.getString(R.string.MilliyHideAdsInfo));
-        }
         if (!MilliyLogin.isBot(currentAccount)) { // bot akkauntda 2FA/seans so'rovlari ishlamaydi
             action(LocaleController.getString(R.string.MilliySecurity), R.string.MilliySecurityInfo, LocaleController.getString(R.string.MilliySecOpen), () -> presentFragment(new MilliySecurityActivity()));
         }
@@ -222,7 +212,6 @@ public class MilliyProActivity extends BaseFragment {
 
     private void loadIcons() {
         icons.clear();
-        icons.put(LocaleController.getString(R.string.MilliyHideAds), new int[]{R.drawable.msg_block, 0xFFFF6B6B, 0xFFE5484D});
         icons.put(LocaleController.getString(R.string.MilliyInfoBar), new int[]{R.drawable.settings_milliy_weather, 0xFF4DD0F2, 0xFF1DA7D3});
         icons.put(LocaleController.getString(R.string.MilliyUiScript), new int[]{R.drawable.msg_language, 0xFFF77BB5, 0xFFE0497F});
         icons.put(LocaleController.getString(R.string.MilliyMyRegion), new int[]{R.drawable.msg_location, 0xFFFFAA44, 0xFFF07F1A});

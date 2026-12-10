@@ -86,25 +86,6 @@ public class MilliyPro {
         return get("confirm_gift", true);
     }
 
-    /**
-     * Reklama (kanaldagi homiylik xabarlari va qidiruvdagi reklama) yashirilganmi.
-     * Standart holatda reklama ko'rinadi; foydalanuvchi Sozlamalardan yashirishi mumkin.
-     */
-    public static boolean hideAds(int account) {
-        if (UZBEKGRAM) {
-            return false;
-        }
-        final SharedPreferences p = prefs();
-        final String key = "hide_ads_" + account;
-        if (p.contains(key)) {
-            return p.getBoolean(key, true);
-        }
-        return false;
-    }
-
-    public static void setHideAds(int account, boolean hide) {
-        prefs().edit().putBoolean("hide_ads_" + account, hide).apply();
-    }
 
     public static boolean isUzPhone(int account) {
         final TLRPC.User user = org.telegram.messenger.UserConfig.getInstance(account).getCurrentUser();

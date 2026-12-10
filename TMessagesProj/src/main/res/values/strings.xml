@@ -12652,9 +12652,6 @@
     <string name="MilliySettingsSearch">Sozlamalardan qidirish</string>
     <string name="MilliyQuickHeader">Asosiy</string>
     <string name="MilliyQuickHint">Eng koʻp kerak boʻladigan sozlamalar. Qolganlari pastda yoki tepadagi qidiruvda.</string>
-    <string name="MilliyHideAds">Reklamani yashirish</string>
-    <string name="MilliyHideAdsInfoUz">Kanallardagi homiylik xabarlari va qidiruvdagi reklama. Oʻzbekiston raqamlarida standart yoqilgan</string>
-    <string name="MilliyHideAdsInfo">Kanallarda postlar ostida chiqadigan Telegram homiylik reklamalari va qidiruvdagi reklama ko\'rinmaydi. Kanal egasi postning o\'zida yozgan reklamaga ta\'sir qilmaydi.</string>
     <string name="MilliyInfoBar">Ob-havo va valyuta paneli</string>
     <string name="MilliyInfoBarInfo">Sozlamalar tepasida. Oʻchirilsa, internetga ham chiqmaydi</string>
     <string name="MilliyTab">Milliygram</string>

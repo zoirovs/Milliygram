@@ -12410,9 +12410,6 @@
     <string name="MilliySettingsSearch">Созламалардан қидириш</string>
     <string name="MilliyQuickHeader">Асосий</string>
     <string name="MilliyQuickHint">Энг кўп керак бўладиган созламалар. Қолганлари пастда ёки тепадаги қидирувда.</string>
-    <string name="MilliyHideAds">Рекламани яшириш</string>
-    <string name="MilliyHideAdsInfoUz">Каналлардаги ҳомийлик хабарлари ва қидирувдаги реклама. Ўзбекистон рақамларида стандарт ёқилган</string>
-    <string name="MilliyHideAdsInfo">Каналларда постлар остида чиқадиган Телеграм ҳомийлик рекламалари ва қидирувдаги реклама кўринмайди. Канал эгаси постнинг ўзида ёзган рекламага таъсир қилмайди.</string>
     <string name="MilliyInfoBar">Об-ҳаво ва валюта панели</string>
     <string name="MilliyInfoBarInfo">Созламалар тепасида. Ўчирилса, интернетга ҳам чиқмайди</string>
     <string name="MilliyTab">Миллийграм</string>
