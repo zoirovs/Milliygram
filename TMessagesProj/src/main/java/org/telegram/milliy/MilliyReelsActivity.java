@@ -220,7 +220,8 @@ public class MilliyReelsActivity extends BaseFragment implements MainTabsActivit
 
     /** Oxiriga yetganda — ro'yxat aralashtirilib qayta boshlanadi. */
     private void extendIfNeeded(int position) {
-        if (base.isEmpty() || position < entries.size() - 2 || entries.size() > 2000) return;
+        // hikoya kam bo'lsa aylantirmaymiz — aks holda bitta hikoya qayta-qayta chiqadi
+        if (base.size() < 5 || position < entries.size() - 2 || entries.size() > 2000) return;
         ArrayList<Entry> more = new ArrayList<>(base);
         Collections.shuffle(more);
         int start = entries.size();

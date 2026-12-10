@@ -3195,7 +3195,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                         });
                     }
                 }
-            } else if (page == 1 && response instanceof TL_feed.TL_feedMessages) {
+            } else if ((page == 1 || milliyLocal && page == 0) && response instanceof TL_feed.TL_feedMessages) { // Milliygram: «Obunalarim» 0-sahifada
                 TL_feed.TL_feedMessages feed = (TL_feed.TL_feedMessages) response;
                 cachePeers(feed.users, feed.chats);
                 if (feed.read_max_position != null && isNewer(feed.read_max_position, state.readPosition)) {
@@ -3210,8 +3210,12 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 }
                 if (hadItems && !hasOverlap && feed.messages.size() >= PAGE_SIZE) {
                     // Gap of newer posts above our cached window, matching iOS AddedFeedContext.State.hasNewer.
-                    state.hasNewer = true;
-                    updateNewPostsPill(1, true);
+                    if (milliyLocal) {
+                        loadFeed(page, true); // Milliygram: kesh eskirgan — tasmani yangidan yuklaymiz
+                    } else {
+                        state.hasNewer = true;
+                        updateNewPostsPill(page, true);
+                    }
                 } else {
                     int insertIndex = 0;
                     ArrayList<String> newKeys = new ArrayList<>();
@@ -3227,22 +3231,22 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                             state.unseenNewPosts.addAll(newKeys);
                         }
                         trimFeedToCacheLimit(state);
-                        saveFeedCache(1);
+                        saveFeedCache(page);
                         if (state.list != null) {
                             state.list.adapter.update(false);
-                            if (hadItems && anchorPos >= 0) {
+                            if (hadItems && anchorPos >= 0 && !(milliyLocal && anchorPos == 0)) { // Milliygram: tepada bo'lsa yangilari ko'rinsin
                                 state.list.layoutManager.scrollToPositionWithOffset(anchorPos + insertIndex, anchorTop);
                             }
                             state.list.post(() -> {
                                 updateSearchField();
-                                trackNewPostsSeen(1);
-                                updateNewPostsPill(1, true);
-                                prefetch(1);
-                                placeAds(1);
+                                trackNewPostsSeen(page);
+                                updateNewPostsPill(page, true);
+                                prefetch(page);
+                                placeAds(page);
                             });
                         }
                     } else {
-                        updateNewPostsPill(1, true);
+                        updateNewPostsPill(page, true);
                     }
                 }
             }

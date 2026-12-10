@@ -333,6 +333,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 updateActionBarVisible();
                 updateAvatarHide();
+                milliyFadeInfoBar();
                 if (listView.scrollingByUser) {
                     AndroidUtilities.hideKeyboard(fragmentView);
                 }
@@ -705,6 +706,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             view = (View) view.getParent();
         }
         return top;
+    }
+
+    /** Milliygram: ob-havo/valyuta paneli sarlavha ostiga kirganda so'nadi (yozuvlar ustma-ust ko'rinmasin). */
+    private void milliyFadeInfoBar() {
+        if (milliyInfoBar == null || milliyInfoBar.getParent() == null || actionBarFadeView == null) return;
+        float h = Math.max(1, milliyInfoBar.getHeight());
+        float header = actionBarFadeView.getHeight();
+        float top = getListItemTop(milliyInfoBar);
+        float a = 1f + (top - header) / (h * 0.6f);
+        milliyInfoBar.setAlpha(Math.max(0f, Math.min(1f, a)));
     }
 
     private void updateActionBarFadeHeight(int insetTop) {

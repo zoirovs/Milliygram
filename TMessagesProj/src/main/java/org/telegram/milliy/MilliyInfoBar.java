@@ -18,6 +18,7 @@ import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -26,7 +27,7 @@ import org.telegram.ui.Components.LayoutHelper;
 import java.util.Locale;
 
 /** Sozlamalar (profil) tepasidagi ixcham panel: chapda ob-havo, o'ngda valyuta kursi (kun.uz uslubida). */
-public class MilliyInfoBar extends LinearLayout {
+public class MilliyInfoBar extends LinearLayout implements NotificationCenter.NotificationCenterDelegate {
 
     private static final String[] CODES = {"USD", "EUR", "RUB"};
     private static final int UP = 0xFF2EA44F, DOWN = 0xFFE5534B;
@@ -84,6 +85,27 @@ public class MilliyInfoBar extends LinearLayout {
         addView(currencyBox, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.15f));
 
         update();
+    }
+
+    // Ob-havo emojisi Telegram emoji to'plamidan keyinroq yuklanadi — yuklangach qayta chizamiz (aks holda bo'sh doira qoladi).
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.emojiLoaded);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.emojiLoaded) {
+            update();
+            tempView.invalidate();
+        }
     }
 
     /** Keshdagi ma'lumotdan qayta chizadi (MilliyInfo.refresh tugaganda chaqiriladi). */
