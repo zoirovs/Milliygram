@@ -710,11 +710,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     /** Milliygram: ob-havo/valyuta paneli sarlavha ostiga kirganda so'nadi (yozuvlar ustma-ust ko'rinmasin). */
     private void milliyFadeInfoBar() {
-        if (milliyInfoBar == null || milliyInfoBar.getParent() == null || actionBarFadeView == null) return;
+        if (milliyInfoBar == null || milliyInfoBar.getParent() == null) return;
         float h = Math.max(1, milliyInfoBar.getHeight());
-        float header = actionBarFadeView.getHeight();
+        float header = AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight();
         float top = getListItemTop(milliyInfoBar);
-        float a = 1f + (top - header) / (h * 0.6f);
+        // sarlavha chizig'iga yetishi bilan so'na boshlaydi, yarmi ostiga kirganda butunlay yo'qoladi
+        float a = (top - (header - h * 0.4f)) / (h * 0.5f);
         milliyInfoBar.setAlpha(Math.max(0f, Math.min(1f, a)));
     }
 
